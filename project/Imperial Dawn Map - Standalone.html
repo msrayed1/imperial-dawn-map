@@ -1,0 +1,709 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Imperial Dawn — Tactical Cartograph, circa 60–68 AD</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;800&family=IM+Fell+English:ital@0;1&family=IM+Fell+DW+Pica:ital@0;1&family=Pirata+One&display=swap" rel="stylesheet">
+<template id="__bundler_thumbnail" data-bg-color="#1a0e06">
+  <svg viewBox="0 0 1200 800" xmlns="http://www.w3.org/2000/svg">
+    <rect width="1200" height="800" fill="#1a0e06"/>
+    <rect x="120" y="120" width="960" height="560" fill="#d9bf87" stroke="#4a2e14" stroke-width="4" rx="6"/>
+    <g stroke="#4a0e0e" stroke-width="3" fill="#7a1a1a" transform="translate(600 400)">
+      <path d="M 0 -80 L -16 -40 L -16 30 L -30 70 L 0 55 L 30 70 L 16 30 L 16 -40 Z"/>
+      <path d="M -16 -35 L -110 -15 L -95 15 L -20 8 Z"/>
+      <path d="M 16 -35 L 110 -15 L 95 15 L 20 8 Z"/>
+      <circle cx="0" cy="-90" r="16" fill="#4a0e0e"/>
+    </g>
+    <text x="600" y="220" text-anchor="middle" font-family="Georgia,serif" font-weight="800" font-size="48" fill="#4a0e0e" letter-spacing="8">IMPERIAL DAWN</text>
+    <text x="600" y="600" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="22" fill="#4a2e14">Tactical Cartograph · LXIV AD</text>
+  </svg>
+</template>
+<style>
+  :root{
+    --parchment-1:#e8d3a2;
+    --parchment-2:#cfa972;
+    --parchment-3:#8a6434;
+    --ink:#2a1808;
+    --ink-soft:#4a2e14;
+    --crimson:#7a1a1a;
+    --crimson-deep:#4a0e0e;
+    --emerald:#3dff9a;
+    --emerald-deep:#0a3a22;
+    --violet:#8b6fb8;
+    --ash:#1a140c;
+    --blood:#5a0e0e;
+  }
+  html,body{margin:0;padding:0;height:100%;background:#120b05;font-family:'IM Fell English',serif;color:var(--ink);overflow:hidden;}
+  #app{position:fixed;inset:0;display:grid;grid-template-columns:1fr 380px;grid-template-rows:1fr;}
+  #stage{position:relative;overflow:hidden;background:radial-gradient(ellipse at center,#3a2610 0%,#1a0e06 80%,#0a0604 100%);}
+  #stage::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:5;background:radial-gradient(ellipse 85% 85% at 50% 50%,transparent 70%,rgba(0,0,0,.35) 95%,rgba(0,0,0,.55) 100%);}
+  #map{position:absolute;inset:0;width:100%;height:100%;cursor:grab;}
+  #map:active{cursor:grabbing;}
+  svg.mapsvg{width:100%;height:100%;display:block;}
+
+  .cartouche{position:absolute;left:26px;top:24px;z-index:10;padding:14px 22px 12px;background:linear-gradient(180deg,rgba(232,211,162,.92),rgba(207,169,114,.88));border:1px solid rgba(42,24,8,.55);box-shadow:0 0 0 4px rgba(42,24,8,.08),0 10px 40px rgba(0,0,0,.6),inset 0 0 30px rgba(74,46,20,.3);max-width:360px;font-family:'IM Fell English',serif;}
+  .cartouche::before,.cartouche::after{content:"";position:absolute;width:14px;height:14px;border:1px solid rgba(42,24,8,.6);}
+  .cartouche::before{left:-7px;top:-7px;border-right:none;border-bottom:none;}
+  .cartouche::after{right:-7px;bottom:-7px;border-left:none;border-top:none;}
+  .cartouche h1{font-family:'Cinzel',serif;font-weight:800;letter-spacing:.18em;margin:0 0 4px;font-size:18px;color:var(--crimson-deep);text-shadow:0 1px 0 rgba(255,240,200,.4);}
+  .cartouche .sub{font-style:italic;font-size:13px;color:var(--ink-soft);line-height:1.4;}
+  .cartouche .rule{height:1px;background:linear-gradient(90deg,transparent,var(--ink-soft),transparent);margin:8px 0;}
+  .cartouche .meta{font-size:11px;letter-spacing:.15em;text-transform:uppercase;color:var(--ink-soft);}
+
+  .legend{position:absolute;left:26px;bottom:24px;z-index:10;width:320px;padding:14px 16px;background:linear-gradient(180deg,rgba(232,211,162,.93),rgba(207,169,114,.9));border:1px solid rgba(42,24,8,.55);box-shadow:0 0 0 4px rgba(42,24,8,.08),0 10px 40px rgba(0,0,0,.55);}
+  .legend h3{font-family:'Cinzel',serif;font-weight:700;letter-spacing:.2em;font-size:12px;margin:0 0 10px;color:var(--crimson-deep);}
+  .legend .row{display:flex;align-items:center;gap:10px;padding:5px 0;font-size:13px;cursor:pointer;user-select:none;border-bottom:1px dashed rgba(42,24,8,.18);}
+  .legend .row:last-child{border-bottom:none;}
+  .legend .row:hover{color:var(--crimson-deep);}
+  .legend .row.off{opacity:.35;}
+  .legend .glyph{width:22px;height:22px;flex:0 0 22px;display:grid;place-items:center;}
+  .legend .lbl{flex:1;}
+  .legend .tog{font-family:'Cinzel',serif;font-size:10px;letter-spacing:.15em;color:var(--ink-soft);}
+
+  .tip{position:absolute;z-index:20;pointer-events:none;background:rgba(20,12,4,.95);color:#e8d3a2;border:1px solid var(--crimson);padding:8px 12px;font-family:'IM Fell English',serif;font-size:13px;max-width:260px;box-shadow:0 8px 24px rgba(0,0,0,.7);opacity:0;transition:opacity .15s;transform:translate(-50%,-115%);}
+  .tip.show{opacity:1;}
+  .tip .t{font-family:'Cinzel',serif;font-weight:700;letter-spacing:.15em;font-size:11px;color:#e8c06a;display:block;margin-bottom:2px;text-transform:uppercase;}
+  .tip .s{font-style:italic;color:#bfa877;font-size:11px;}
+
+  #dossier{background:#0f0804;color:#d9c39a;border-left:1px solid #3a1d0a;display:flex;flex-direction:column;overflow:hidden;position:relative;}
+  #dossier::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(122,26,26,.12),transparent 20%,transparent 80%,rgba(122,26,26,.12)),radial-gradient(ellipse at top,rgba(61,255,154,.04),transparent 60%);}
+  .dh{padding:22px 24px 14px;border-bottom:1px solid #3a1d0a;position:relative;}
+  .dh .kicker{font-family:'Cinzel',serif;font-size:10px;letter-spacing:.3em;color:#7a1a1a;font-weight:700;}
+  .dh h2{font-family:'Cinzel',serif;font-weight:800;letter-spacing:.08em;margin:6px 0 4px;font-size:22px;color:#e8c06a;}
+  .dh .lat{font-family:'IM Fell DW Pica',serif;font-style:italic;color:#8a7350;font-size:13px;}
+  .db{flex:1;overflow-y:auto;padding:18px 24px 30px;position:relative;z-index:1;}
+  .db::-webkit-scrollbar{width:6px;}
+  .db::-webkit-scrollbar-thumb{background:#3a1d0a;}
+  .db h4{font-family:'Cinzel',serif;letter-spacing:.2em;font-size:10px;color:#7a1a1a;margin:18px 0 6px;font-weight:700;text-transform:uppercase;}
+  .db p{font-family:'IM Fell English',serif;font-size:14px;line-height:1.55;color:#c9b386;margin:0 0 10px;}
+  .db .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;}
+  .db .tag{font-family:'Cinzel',serif;font-size:9px;letter-spacing:.18em;padding:3px 8px;border:1px solid #3a1d0a;color:#8a7350;text-transform:uppercase;}
+  .db .tag.crimson{border-color:#7a1a1a;color:#b84545;}
+  .db .tag.emerald{border-color:#1f6a3a;color:#5fcf8a;}
+  .db .tag.violet{border-color:#5b4a7a;color:#a990d0;}
+  .db .seal{margin:18px 0 6px;padding:12px 14px;border-left:2px solid #7a1a1a;background:rgba(122,26,26,.08);font-family:'IM Fell DW Pica',serif;font-style:italic;font-size:13px;color:#b89060;}
+  .df{padding:14px 24px;border-top:1px solid #3a1d0a;font-family:'Cinzel',serif;font-size:9px;letter-spacing:.3em;color:#5a3a1a;text-align:center;}
+
+  .empty{padding:28px 24px;}
+  .empty .big{font-family:'Pirata One',serif;font-size:32px;color:#7a1a1a;line-height:1;margin-bottom:12px;letter-spacing:.03em;}
+  .empty p{color:#8a7350;font-style:italic;font-size:14px;}
+  .empty .idx{margin-top:22px;display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+  .empty .idx button{all:unset;cursor:pointer;font-family:'Cinzel',serif;font-size:10px;letter-spacing:.15em;padding:8px 10px;border:1px solid #3a1d0a;color:#c9b386;text-align:center;transition:all .15s;}
+  .empty .idx button:hover{border-color:#7a1a1a;color:#e8c06a;background:rgba(122,26,26,.1);}
+
+  .marker{cursor:pointer;}
+  .marker:hover .mk-glow{opacity:1;}
+  .mk-glow{opacity:0;transition:opacity .2s;}
+  .lbl-city{font-family:'Cinzel',serif;font-size:11px;font-weight:700;letter-spacing:.12em;fill:var(--ink);text-transform:uppercase;pointer-events:none;}
+  .lbl-region{font-family:'IM Fell DW Pica',serif;font-style:italic;font-size:20px;fill:rgba(74,46,20,.55);letter-spacing:.25em;pointer-events:none;text-transform:uppercase;}
+  .lbl-sea{font-family:'IM Fell DW Pica',serif;font-style:italic;font-size:22px;fill:rgba(30,50,90,.5);letter-spacing:.4em;pointer-events:none;}
+  .lbl-small{font-family:'IM Fell English',serif;font-style:italic;font-size:10px;fill:var(--ink-soft);pointer-events:none;}
+
+  @keyframes auraPulse{0%,100%{opacity:.55;}50%{opacity:1;}}
+  .aura-line{animation:auraPulse 3.2s ease-in-out infinite;}
+  @keyframes siege{0%,100%{opacity:.6;}50%{opacity:1;}}
+  .siege-smoke{animation:siege 4s ease-in-out infinite;}
+  @keyframes veilShimmer{0%,100%{opacity:.3;}50%{opacity:.75;}}
+  .veil{animation:veilShimmer 5s ease-in-out infinite;}
+
+  #tweaks{position:absolute;right:24px;bottom:24px;z-index:30;width:260px;background:linear-gradient(180deg,rgba(232,211,162,.95),rgba(207,169,114,.92));border:1px solid rgba(42,24,8,.6);padding:14px 16px;box-shadow:0 0 0 4px rgba(42,24,8,.08),0 10px 30px rgba(0,0,0,.6);display:none;}
+  #tweaks.on{display:block;}
+  #tweaks h3{font-family:'Cinzel',serif;font-size:11px;letter-spacing:.2em;margin:0 0 10px;color:var(--crimson-deep);}
+  #tweaks label{display:flex;justify-content:space-between;align-items:center;font-size:12px;padding:5px 0;border-bottom:1px dashed rgba(42,24,8,.2);}
+  #tweaks label:last-child{border:none;}
+  #tweaks input[type=range]{width:110px;}
+
+  .zoomctl{position:absolute;right:24px;top:190px;z-index:10;display:flex;flex-direction:column;gap:6px;}
+  .zoomctl button{all:unset;width:34px;height:34px;display:grid;place-items:center;cursor:pointer;background:rgba(232,211,162,.9);border:1px solid rgba(42,24,8,.6);font-family:'Cinzel',serif;font-weight:700;color:var(--crimson-deep);font-size:16px;box-shadow:0 4px 10px rgba(0,0,0,.4);}
+  .zoomctl button:hover{background:rgba(232,211,162,1);}
+
+  @media (max-width:900px){#app{grid-template-columns:1fr;grid-template-rows:1fr 300px;}#dossier{border-left:none;border-top:1px solid #3a1d0a;}}
+
+  .panel{position:absolute;z-index:10;font-family:'IM Fell English',serif;transition:transform .35s cubic-bezier(.5,0,.2,1);}
+  .panel .pbody{background:linear-gradient(180deg,rgba(232,211,162,.94),rgba(207,169,114,.9));border:1px solid rgba(42,24,8,.55);box-shadow:0 0 0 3px rgba(42,24,8,.08),0 8px 28px rgba(0,0,0,.55);}
+  .panel .phandle{position:absolute;background:linear-gradient(180deg,#8a1a1a,#4a0e0e);color:#e8c06a;font-family:'Cinzel',serif;font-size:10px;letter-spacing:.25em;padding:8px 10px;cursor:pointer;writing-mode:vertical-rl;transform:rotate(180deg);border:1px solid rgba(42,24,8,.7);box-shadow:0 4px 10px rgba(0,0,0,.5);}
+  .panel .phandle:hover{background:linear-gradient(180deg,#a03030,#5a0e0e);}
+  .cart{left:26px;top:24px;}
+  .cart .pbody{padding:10px 18px 10px;max-width:270px;position:relative;}
+  .cart .pbody::before,.cart .pbody::after{content:"";position:absolute;width:10px;height:10px;border:1px solid rgba(42,24,8,.6);}
+  .cart .pbody::before{left:-5px;top:-5px;border-right:none;border-bottom:none;}
+  .cart .pbody::after{right:-5px;bottom:-5px;border-left:none;border-top:none;}
+  .cart h1{font-family:'Cinzel',serif;font-weight:800;letter-spacing:.16em;margin:0 0 2px;font-size:14px;color:var(--crimson-deep);}
+  .cart .sub{font-style:italic;font-size:11px;color:var(--ink-soft);line-height:1.35;}
+  .cart .meta{font-size:9px;letter-spacing:.15em;text-transform:uppercase;color:var(--ink-soft);margin-top:4px;padding-top:4px;border-top:1px dashed rgba(42,24,8,.3);}
+  .cart .phandle{left:100%;top:0;}
+  .cart.collapsed{transform:translateX(calc(-100% + 28px));}
+  .legend{left:26px;bottom:24px;}
+  .legend .pbody{padding:10px 14px;width:260px;}
+  .legend h3{font-family:'Cinzel',serif;font-weight:700;letter-spacing:.2em;font-size:11px;margin:0 0 6px;color:var(--crimson-deep);}
+  .legend .row{display:flex;align-items:center;gap:8px;padding:3px 0;font-size:12px;cursor:pointer;user-select:none;border-bottom:1px dashed rgba(42,24,8,.18);}
+  .legend .row:last-child{border-bottom:none;}
+  .legend .row:hover{color:var(--crimson-deep);}
+  .legend .row.off{opacity:.35;}
+  .legend .glyph{width:20px;height:20px;flex:0 0 20px;display:grid;place-items:center;}
+  .legend .lbl{flex:1;}
+  .legend .tog{font-family:'Cinzel',serif;font-size:9px;letter-spacing:.15em;color:var(--ink-soft);}
+  .legend .phandle{left:100%;bottom:0;}
+  .legend.collapsed{transform:translateX(calc(-100% + 28px));}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <div id="map">
+      <svg class="mapsvg" viewBox="0 0 2000 1200" preserveAspectRatio="xMidYMid meet" id="svgmap">
+        <defs>
+          <filter id="parchmentGrain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="7"/><feColorMatrix values="0 0 0 0 .35  0 0 0 0 .24  0 0 0 0 .10  0 0 0 .5 0"/><feComposite in2="SourceGraphic" operator="in"/></filter>
+          <filter id="burnedEdge" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".02" numOctaves="3" seed="3"/><feDisplacementMap in="SourceGraphic" scale="28"/></filter>
+          <filter id="softInk" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation=".3"/></filter>
+          <filter id="greenGlow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          <filter id="strongGreenGlow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          <filter id="redSmoke" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>
+          <filter id="bloodStain"><feTurbulence type="fractalNoise" baseFrequency=".5" numOctaves="2" seed="9"/><feDisplacementMap in="SourceGraphic" scale="10"/></filter>
+
+          <radialGradient id="parchmentFill" cx=".5" cy=".5" r=".7"><stop offset="0%" stop-color="#f0dbaa"/><stop offset="55%" stop-color="#d9bf87"/><stop offset="85%" stop-color="#a8854f"/><stop offset="100%" stop-color="#6a4a24"/></radialGradient>
+          <pattern id="seaHatch" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(25)"><rect width="14" height="14" fill="#bfa871"/><path d="M 0 7 Q 3.5 4, 7 7 T 14 7" stroke="#8a6b3a" stroke-width=".6" fill="none" opacity=".5"/><path d="M 0 11 Q 3.5 8, 7 11 T 14 11" stroke="#8a6b3a" stroke-width=".6" fill="none" opacity=".3"/></pattern>
+          <pattern id="forestPat" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M 9 3 L 13 12 L 5 12 Z" fill="#3d2a10" opacity=".55"/><path d="M 9 6 L 11.5 12 L 6.5 12 Z" fill="#5a3f1c" opacity=".4"/></pattern>
+          <pattern id="mountainPat" width="22" height="18" patternUnits="userSpaceOnUse"><path d="M 0 16 L 6 4 L 11 14 L 16 6 L 22 16 Z" fill="none" stroke="#4a3418" stroke-width=".9"/></pattern>
+          <pattern id="ruinsPat" width="14" height="14" patternUnits="userSpaceOnUse"><rect x="2" y="8" width="3" height="5" fill="#2a1808" opacity=".6"/><rect x="7" y="5" width="2" height="8" fill="#2a1808" opacity=".6"/><rect x="11" y="9" width="2" height="4" fill="#2a1808" opacity=".6"/></pattern>
+          <pattern id="desertPat" width="20" height="20" patternUnits="userSpaceOnUse"><rect width="20" height="20" fill="transparent"/><circle cx="4" cy="6" r=".7" fill="#8a6b3a" opacity=".6"/><circle cx="14" cy="14" r=".7" fill="#8a6b3a" opacity=".6"/><circle cx="10" cy="3" r=".5" fill="#8a6b3a" opacity=".5"/><circle cx="17" cy="7" r=".5" fill="#8a6b3a" opacity=".5"/></pattern>
+
+          <linearGradient id="aurLine" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#0a3a22"/><stop offset="50%" stop-color="#3dff9a"/><stop offset="100%" stop-color="#0a3a22"/></linearGradient>
+
+          <symbol id="sym-aquila" viewBox="-20 -20 40 40"><g stroke="#4a0e0e" stroke-width="1.1" fill="#7a1a1a"><path d="M 0 -11 L -2 -6 L -2 4 L -4 10 L 0 8 L 4 10 L 2 4 L 2 -6 Z"/><path d="M -2 -5 L -14 -2 L -12 2 L -3 1 Z"/><path d="M 2 -5 L 14 -2 L 12 2 L 3 1 Z"/><circle cx="0" cy="-12" r="2.2" fill="#4a0e0e"/><path d="M 0 -10 L 3 -12" stroke="#4a0e0e" stroke-width="1.5"/></g></symbol>
+          <symbol id="sym-flame" viewBox="-12 -14 24 28"><g><path d="M 0 -12 C 5 -6 7 -2 4 4 C 2 8 -2 8 -4 4 C -6 -2 -4 -6 0 -12 Z" fill="#3dff9a" filter="url(#strongGreenGlow)" opacity=".9"/><path d="M 0 -8 C 3 -4 4 0 2 3 C 0 5 -2 3 -2 0 C -2 -3 -1 -5 0 -8 Z" fill="#e8ffec" opacity=".85"/></g></symbol>
+          <symbol id="sym-kerberos" viewBox="-14 -12 28 24"><g fill="#1a140c" stroke="#4a0e0e" stroke-width=".7"><path d="M -9 2 L -12 -4 L -8 -7 L -6 -3 L -4 -6 L -3 -1 Z"/><path d="M -2 -8 L -5 -4 L -2 -2 L 2 -2 L 5 -4 L 2 -8 Z"/><path d="M 9 2 L 12 -4 L 8 -7 L 6 -3 L 4 -6 L 3 -1 Z"/><circle cx="-7" cy="-4" r=".6" fill="#7a1a1a"/><circle cx="0" cy="-5" r=".6" fill="#7a1a1a"/><circle cx="7" cy="-4" r=".6" fill="#7a1a1a"/></g></symbol>
+          <symbol id="sym-swords" viewBox="-12 -12 24 24"><g stroke="#4a0e0e" stroke-width="1.2" fill="none"><line x1="-9" y1="-9" x2="9" y2="9"/><line x1="9" y1="-9" x2="-9" y2="9"/><circle cx="-9" cy="-9" r="1.5" fill="#4a0e0e"/><circle cx="9" cy="-9" r="1.5" fill="#4a0e0e"/></g></symbol>
+          <symbol id="sym-wolf" viewBox="-8 -8 16 16"><path d="M -6 2 L -7 -4 L -4 -6 L -2 -2 L 0 -6 L 2 -2 L 4 -6 L 7 -4 L 6 2 Z" fill="#1a140c" stroke="#4a0e0e" stroke-width=".5"/><circle cx="-3" cy="-3" r=".5" fill="#7a1a1a"/><circle cx="3" cy="-3" r=".5" fill="#7a1a1a"/></symbol>
+          <symbol id="sym-skull" viewBox="-10 -10 20 20"><g fill="#1a140c" stroke="#4a0e0e" stroke-width=".6"><path d="M -7 -2 C -7 -8 7 -8 7 -2 L 7 3 L 4 3 L 4 7 L -4 7 L -4 3 L -7 3 Z"/><circle cx="-3" cy="0" r="1.5" fill="#e8d3a2"/><circle cx="3" cy="0" r="1.5" fill="#e8d3a2"/><path d="M -1 3 L 0 5 L 1 3" stroke="#e8d3a2" fill="none"/></g></symbol>
+          <symbol id="sym-crest" viewBox="-10 -12 20 24"><path d="M 0 -11 L 8 -6 L 8 4 C 8 8 0 11 0 11 C 0 11 -8 8 -8 4 L -8 -6 Z" fill="#5b4a7a" stroke="#2e2240" stroke-width="1"/><path d="M 0 -8 L 5 -4 L 5 3 C 5 6 0 8 0 8 C 0 8 -5 6 -5 3 L -5 -4 Z" fill="#a990d0" opacity=".55"/><path d="M 0 -5 L 1 -2 L 4 -2 L 1.5 0 L 2.5 3 L 0 1.2 L -2.5 3 L -1.5 0 L -4 -2 L -1 -2 Z" fill="#e8d3a2" opacity=".8"/></symbol>
+          <symbol id="sym-city" viewBox="-10 -10 20 20"><circle cx="0" cy="0" r="5" fill="#4a0e0e" stroke="#2a0808" stroke-width="1"/><circle cx="0" cy="0" r="2" fill="#e8c06a"/></symbol>
+          <symbol id="sym-veil" viewBox="-15 -15 30 30"><g filter="url(#strongGreenGlow)"><path d="M -10 -10 C -5 -5 5 -8 8 -2 C 10 4 3 8 -2 6 C -8 4 -12 -2 -10 -10 Z" fill="none" stroke="#9b4dff" stroke-width="1" opacity=".7" stroke-dasharray="2 2"/><path d="M -6 -4 L 0 2 L 5 -2" stroke="#c99bff" stroke-width=".8" fill="none" opacity=".8"/></g></symbol>
+          <symbol id="sym-compass" viewBox="-75 -75 150 150">
+            <circle r="72" fill="rgba(232,211,162,.7)" stroke="#2a1808" stroke-width="1.2"/>
+            <circle r="60" fill="none" stroke="#4a2e14" stroke-width=".5" stroke-dasharray="2 3"/>
+            <g fill="#4a0e0e" stroke="#2a0808" stroke-width=".4"><path d="M 0 -58 L 8 0 L 0 0 Z" opacity=".8"/><path d="M 0 -58 L -8 0 L 0 0 Z" opacity=".5"/><path d="M 0 58 L 8 0 L 0 0 Z" opacity=".5"/><path d="M 0 58 L -8 0 L 0 0 Z" opacity=".8"/><path d="M -58 0 L 0 -8 L 0 0 Z" opacity=".5"/><path d="M -58 0 L 0 8 L 0 0 Z" opacity=".8"/><path d="M 58 0 L 0 -8 L 0 0 Z" opacity=".8"/><path d="M 58 0 L 0 8 L 0 0 Z" opacity=".5"/></g>
+            <g transform="translate(0,-3)"><path d="M 0 -8 L -28 0 L -22 8 L -4 4 Z" fill="#4a0e0e" stroke="#2a0808" stroke-width=".5"/><path d="M 0 -8 L 28 0 L 22 8 L 4 4 Z" fill="#4a0e0e" stroke="#2a0808" stroke-width=".5"/><path d="M -4 -10 L -4 8 L 0 14 L 4 8 L 4 -10 Z" fill="#5a1212" stroke="#2a0808" stroke-width=".5"/><circle cx="0" cy="-14" r="4" fill="#4a0e0e"/><path d="M 0 -12 L 5 -15" stroke="#4a0e0e" stroke-width="1.5"/><use href="#sym-flame" transform="translate(0, 20) scale(.8)"/></g>
+            <text x="0" y="-44" text-anchor="middle" font-family="Cinzel" font-weight="800" font-size="10" fill="#4a0e0e">N</text>
+            <text x="44" y="3" text-anchor="middle" font-family="Cinzel" font-weight="800" font-size="10" fill="#4a0e0e">E</text>
+            <text x="0" y="48" text-anchor="middle" font-family="Cinzel" font-weight="800" font-size="10" fill="#4a0e0e">S</text>
+            <text x="-44" y="3" text-anchor="middle" font-family="Cinzel" font-weight="800" font-size="10" fill="#4a0e0e">O</text>
+          </symbol>
+
+          <mask id="parchmentMask"><rect width="2000" height="1200" fill="white" filter="url(#burnedEdge)"/></mask>
+        </defs>
+
+        <rect width="2000" height="1200" fill="#0a0604"/>
+
+        <g mask="url(#parchmentMask)">
+          <rect x="20" y="20" width="1960" height="1160" fill="url(#parchmentFill)"/>
+          <rect x="20" y="20" width="1960" height="1160" fill="url(#parchmentFill)" opacity=".6" filter="url(#parchmentGrain)"/>
+          <g opacity=".55" filter="url(#bloodStain)">
+            <ellipse cx="1820" cy="110" rx="40" ry="26" fill="#5a0e0e"/>
+            <ellipse cx="1855" cy="130" rx="12" ry="9" fill="#3a0808"/>
+            <ellipse cx="140" cy="1050" rx="55" ry="30" fill="#5a0e0e" opacity=".7"/>
+            <ellipse cx="95" cy="1090" rx="15" ry="10" fill="#3a0808"/>
+          </g>
+          <g opacity=".45">
+            <ellipse cx="60" cy="60" rx="90" ry="60" fill="#1a0804"/>
+            <ellipse cx="1940" cy="1140" rx="100" ry="70" fill="#1a0804"/>
+            <ellipse cx="30" cy="600" rx="55" ry="160" fill="#2a1004"/>
+          </g>
+        </g>
+
+        <rect x="20" y="20" width="1960" height="1160" fill="url(#seaHatch)" opacity=".55" mask="url(#parchmentMask)"/>
+
+        <!-- LANDMASSES (real geography via lon/lat projection)
+             x = (lon+12)*29.85   y = (60-lat)*26.67  -->
+        <g id="layer-land" fill="#d9bf87" stroke="#4a2e14" stroke-width="1.1" stroke-linejoin="round" filter="url(#softInk)"><path d="M99.5,862.5L99.6,864.3L99.0,869.4L98.8,909.8L0.9,908.4L1.9,976.7L-26.1,979.1L-33.4,992.8L-27.7,1031.3L-59.7,1031.1L-59.7,1040.0L-59.7,1028.8L-59.7,1028.8L-59.7,1026.6L-59.7,1017.0L-59.7,1005.1L-56.4,968.2L-15.0,939.5L-0.9,905.9L8.4,903.9L18.1,883.1L43.3,880.3L54.0,883.7L67.6,883.7L77.2,877.6L95.7,876.8L95.0,862.5L99.5,862.5Z" data-c="W. Sahara"/><path d="M1091.6,1253.3L1068.8,1253.3L1058.5,1253.3L1056.6,1253.3L1061.4,1253.3L1061.3,1253.3L1044.1,1253.3L1040.8,1253.3L1041.1,1253.3L1030.1,1253.3L1029.8,1253.3L1023.6,1253.3L1013.0,1253.3L1016.0,1253.3L1023.8,1243.4L1020.3,1232.4L1030.2,1224.2L1024.0,1218.0L1031.8,1201.5L1045.5,1181.9L1071.3,1183.7L1069.8,1077.9L1070.1,1066.7L1104.5,1066.6L1104.5,1013.3L1224.5,1013.3L1340.3,1013.3L1458.7,1013.3L1468.4,1039.5L1461.8,1044.3L1466.1,1071.8L1477.1,1103.6L1488.5,1110.2L1504.8,1120.1L1489.6,1135.3L1467.7,1139.7L1458.3,1147.8L1455.4,1165.6L1442.5,1204.7L1445.7,1215.4L1440.9,1238.3L1428.8,1253.3L1410.8,1253.3L1398.0,1253.3L1395.0,1253.3L1380.8,1253.3L1372.0,1253.3L1372.4,1253.3L1372.1,1253.3L1367.9,1253.3L1368.4,1253.3L1364.9,1253.3L1349.5,1253.3L1345.9,1253.3L1349.5,1253.3L1335.6,1253.3L1333.6,1253.3L1315.7,1253.3L1322.9,1253.3L1325.3,1253.3L1309.0,1253.3L1294.2,1253.3L1278.7,1253.3L1253.7,1253.3L1242.4,1253.3L1239.3,1253.3L1223.9,1253.3L1222.9,1253.3L1193.1,1253.3L1189.1,1253.3L1167.6,1253.3L1156.8,1253.3L1148.6,1253.3L1133.2,1253.3L1128.0,1253.3L1106.5,1253.3L1098.4,1253.3L1090.6,1253.3L1080.4,1253.3L1071.3,1253.3L1091.6,1253.3Z" data-c="Sudan"/><path d="M1069.8,1077.9L1071.3,1183.7L1045.5,1181.9L1031.8,1201.5L1024.0,1218.0L1030.2,1224.2L1020.3,1232.4L1023.8,1243.4L1016.0,1253.3L1013.0,1253.3L1023.6,1253.3L1029.8,1253.3L1030.1,1253.3L1041.1,1253.3L1040.8,1253.3L1021.9,1253.3L1006.7,1253.3L985.1,1253.3L957.1,1253.3L928.1,1253.3L919.8,1253.3L922.8,1253.3L907.2,1253.3L894.5,1253.3L856.9,1253.3L849.5,1253.3L844.5,1253.3L838.9,1253.3L814.3,1253.3L819.0,1253.3L809.6,1253.3L805.4,1253.3L792.4,1253.3L774.8,1253.3L781.2,1253.3L794.9,1253.3L803.3,1253.3L819.9,1253.3L803.7,1253.3L804.8,1253.3L802.8,1253.3L790.9,1253.3L793.9,1244.5L774.8,1243.9L774.8,1226.8L762.4,1216.9L775.3,1181.8L813.4,1156.6L815.0,1121.9L826.5,1067.8L832.9,1056.3L820.5,1047.2L820.0,1038.7L808.9,1031.8L801.6,990.3L831.6,975.7L950.7,1026.8L1069.8,1077.9Z" data-c="Chad"/><path d="M1036.8,151.2L981.9,151.7L945.1,148.6L951.9,136.9L993.1,128.3L1024.3,132.9L1037.5,137.2L1034.3,144.5L1036.8,151.2Z" data-c="Russia"/><path d="M2089.6,474.1L2089.6,469.4L2089.6,455.9L2089.6,455.2L2089.6,423.7L2089.6,400.8L2089.6,391.5L2089.6,396.1L2089.6,370.2L2089.6,341.0L2089.6,331.2L2089.6,307.2L2089.6,315.1L2089.6,325.6L2089.6,325.6L2089.6,300.6L2089.6,281.6L2089.6,273.1L2089.6,246.9L2089.6,230.5L2089.6,219.1L2089.6,192.2L2089.6,182.4L2089.6,174.4L2089.6,175.2L2089.6,180.0L2089.6,193.2L2089.6,199.6L2089.6,214.3L2089.6,222.8L2089.6,251.1L2089.6,262.9L2089.6,279.7L2089.6,269.6L2089.6,271.8L2089.6,262.9L2089.6,260.1L2089.6,278.8L2089.6,283.3L2089.6,289.9L2089.6,285.5L2089.6,285.8L2089.6,272.2L2089.6,259.3L2089.6,255.8L2089.6,259.3L2089.6,264.3L2089.6,253.1L2089.6,233.1L2089.6,226.2L2089.6,223.1L2089.6,212.1L2089.6,239.7L2089.6,255.4L2089.6,274.0L2089.6,267.3L2089.6,266.3L2089.6,253.8L2089.6,253.5L2089.6,245.3L2089.6,257.8L2089.6,280.8L2089.6,285.4L2089.6,287.6L2089.6,271.3L2089.6,274.9L2089.6,263.5L2089.6,258.3L2089.6,243.0L2089.6,238.2L2089.6,245.0L2089.6,229.6L2089.6,243.6L2089.6,175.9L2089.6,155.3L2089.6,146.9L2089.6,172.1L2089.6,173.6L2089.6,159.1L2089.6,149.9L2089.6,156.4L2089.6,128.8L2089.6,123.1L2089.6,134.1L2089.6,144.0L2089.6,150.6L2089.6,159.8L2089.6,168.9L2089.6,187.2L2089.6,194.1L2089.6,201.4L2089.6,214.4L2089.6,232.7L2089.6,245.4L2089.6,244.2L2089.6,252.1L2089.6,238.3L2053.1,238.9L2021.4,250.1L1986.0,239.3L1920.2,220.8L1873.6,221.5L1812.0,250.5L1808.3,270.0L1777.6,254.6L1753.8,283.9L1762.5,289.3L1745.3,309.5L1770.6,327.6L1792.8,326.8L1811.8,344.6L1808.7,358.4L1824.0,362.7L1810.3,378.5L1781.4,382.9L1751.7,410.4L1778.8,435.7L1775.9,453.7L1808.5,485.1L1790.6,495.8L1785.5,502.6L1772.4,500.8L1751.9,484.6L1743.5,483.7L1724.7,477.5L1715.5,466.6L1687.7,461.0L1669.5,465.2L1664.4,460.2L1623.8,447.5L1579.8,443.1L1554.5,438.6L1550.9,441.7L1512.9,419.2L1478.8,409.1L1453.0,393.5L1474.7,389.2L1499.5,366.9L1482.8,356.3L1526.8,345.5L1526.0,339.6L1499.2,343.9L1500.2,332.1L1515.5,324.7L1544.4,322.7L1549.2,313.8L1542.5,299.1L1554.7,285.1L1554.3,277.3L1510.3,268.6L1492.9,268.9L1474.4,256.4L1451.5,260.7L1413.7,251.3L1414.3,246.0L1403.7,234.5L1379.8,233.2L1377.3,224.9L1384.9,219.5L1365.7,204.4L1334.8,207.0L1325.8,205.6L1318.2,211.7L1307.1,210.6L1299.8,193.5L1292.7,184.7L1298.5,182.2L1322.5,183.1L1334.1,177.3L1325.5,170.2L1305.4,165.5L1307.2,160.7L1295.0,155.8L1276.3,138.3L1282.8,131.2L1279.9,118.7L1250.6,112.3L1235.0,115.5L1230.8,108.9L1199.3,102.1L1189.7,86.4L1187.1,73.5L1172.7,67.3L1185.6,58.9L1176.7,34.0L1198.0,18.6L1193.5,14.0L1227.4,-0.8L1196.2,-13.4L1260.0,-47.5L1287.7,-53.3L1299.0,-53.3L1254.8,-53.3L1267.0,-53.3L1240.1,-53.3L1260.2,-53.3L1225.5,-53.3L1253.0,-53.3L1207.3,-53.3L1211.7,-53.3L1235.8,-53.3L1286.6,-53.3L1317.4,-53.3L1366.4,-53.3L1448.2,-53.3L1561.0,-53.3L1583.9,-53.3L1585.8,-53.3L1552.7,-53.3L1503.9,-53.3L1370.7,-53.3L1348.8,-53.3L1397.4,-53.3L1399.4,-53.3L1401.3,-53.3L1439.8,-53.3L1463.1,-53.3L1467.0,-53.3L1448.9,-53.3L1467.9,-53.3L1540.1,-53.3L1565.2,-53.3L1545.2,-53.3L1614.7,-53.3L1642.2,-53.3L1670.2,-53.3L1687.5,-53.3L1662.7,-53.3L1677.3,-53.3L1655.4,-53.3L1738.8,-53.3L1755.8,-53.3L1718.1,-53.3L1718.2,-53.3L1741.8,-53.3L1787.9,-53.3L1795.2,-53.3L1857.5,-53.3L1961.7,-53.3L1984.2,-53.3L1954.9,-53.3L1991.8,-53.3L2013.2,-53.3L2069.2,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L-59.7,-53.3L-59.7,-53.3L-59.7,-53.3L-59.7,-53.3L-59.7,-53.3L-59.7,-53.3L-59.7,-53.3L-59.7,-53.3L-59.7,-53.3L-59.7,-53.3L-59.7,-53.3L-59.7,-53.3L-59.7,-53.3L-59.7,-53.3L-59.7,-53.3L-59.7,-53.3L-59.7,-53.3L-59.7,-53.3L-59.7,-53.3L-59.7,-53.3L-59.7,-53.3L-59.7,-53.3L-59.7,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-53.3L2089.6,-47.2L2089.6,-44.1L2089.6,-25.3L2089.6,-9.0L2089.6,3.2L2089.6,-15.3L2089.6,5.6L2089.6,-4.2L2089.6,7.2L2089.6,3.5L2089.6,21.0L2089.6,46.8L2089.6,57.6L2089.6,63.6L2089.6,102.4L2089.6,103.4L2089.6,125.7L2089.6,137.2L2089.6,150.8L2089.6,181.3L2089.6,187.8L2089.6,214.8L2089.6,239.7L2089.6,221.3L2089.6,182.4L2089.6,123.2L2089.6,86.2L2089.6,70.3L2089.6,57.8L2089.6,51.9L2089.6,18.3L2089.6,-9.2L2089.6,-30.4L2089.6,-53.3L2089.6,-53.3L2089.6,-43.8L2089.6,-14.5L2089.6,-47.3L2089.6,-38.2L2089.6,6.5L2089.6,22.8L2089.6,29.7L2089.6,32.5L2089.6,13.2L2089.6,9.2L2089.6,22.3L2089.6,17.7L2089.6,25.6L2089.6,77.6L2089.6,140.5L2089.6,143.9L2089.6,160.6L2089.6,166.5L2089.6,153.2L2089.6,154.9L2089.6,184.3L2089.6,207.0L2089.6,233.6L2089.6,265.4L2089.6,308.1L2089.6,346.7L2089.6,365.1L2089.6,396.2L2089.6,427.0L2089.6,442.7L2089.6,458.3L2089.6,458.7L2089.6,445.7L2089.6,465.2L2089.6,474.1Z" data-c="Russia"/><path d="M1356.3,374.1L1364.1,367.5L1385.4,373.2L1395.0,374.3L1398.8,379.5L1403.3,380.3L1403.6,382.7L1418.2,389.1L1448.7,387.5L1442.8,397.0L1410.1,401.6L1369.6,417.0L1353.1,411.6L1359.6,399.1L1326.9,391.3L1332.3,386.2L1360.8,377.3L1356.3,374.1Z" data-c="Russia"/><path d="M542.9,281.0L557.0,288.0L599.9,292.9L584.9,311.1L581.1,330.1L572.9,334.7L559.3,332.2L560.3,339.0L538.5,354.0L537.9,366.0L552.2,361.9L562.4,373.6L561.3,381.1L570.1,391.1L559.6,399.3L567.4,419.9L583.6,423.3L580.2,434.8L553.1,449.9L494.2,442.7L450.8,451.3L447.4,467.4L412.7,470.8L379.1,458.8L368.3,464.5L313.3,452.4L301.4,442.0L316.9,426.1L322.6,372.9L291.7,345.0L269.7,331.5L224.1,321.2L221.1,301.8L259.8,295.9L309.9,302.8L300.4,272.6L328.7,284.1L398.1,263.3L407.2,241.4L433.3,236.1L437.6,245.4L451.4,245.8L465.3,256.5L486.1,269.1L501.5,267.1L527.6,279.2L534.3,281.5L542.9,281.0Z" data-c="France"/><path d="M619.3,463.3L638.5,453.1L643.6,475.9L633.7,496.5L620.2,491.1L613.3,473.1L619.3,463.3Z" data-c="France"/><path d="M14.5,1253.3L15.9,1253.3L13.3,1249.6L2.1,1242.1L-3.7,1226.8L-5.1,1210.2L4.9,1205.4L10.0,1189.7L19.4,1189.0L40.3,1196.5L57.1,1191.2L68.6,1193.0L73.2,1187.0L192.9,1186.6L199.5,1168.0L194.4,1164.7L180.0,1049.6L165.6,934.5L211.3,934.0L311.9,992.2L412.6,1050.4L419.7,1062.9L438.3,1070.5L452.2,1074.8L452.5,1091.8L485.6,1089.2L485.7,1150.6L469.4,1168.4L466.8,1184.8L440.3,1189.1L399.5,1191.4L388.6,1200.9L369.4,1201.9L350.3,1202.0L342.8,1196.9L326.3,1200.7L298.5,1211.8L292.8,1220.1L269.6,1232.0L265.5,1238.9L253.1,1244.3L238.7,1240.8L230.5,1247.3L226.1,1253.3L202.3,1253.3L203.1,1253.3L194.9,1253.3L196.9,1253.3L184.6,1253.3L177.6,1253.3L173.0,1253.3L164.4,1253.3L159.2,1253.3L153.8,1253.3L130.7,1253.3L122.4,1253.3L118.5,1253.3L109.4,1253.3L111.0,1253.3L107.2,1253.3L100.9,1253.3L102.1,1253.3L108.2,1253.3L95.9,1253.3L92.4,1253.3L85.7,1253.3L79.8,1253.3L72.6,1253.3L63.0,1253.3L54.8,1253.3L42.0,1253.3L33.7,1253.3L28.8,1253.3L20.9,1253.3L16.2,1253.3L14.5,1253.3Z" data-c="Mali"/><path d="M-59.7,1040.0L-59.7,1031.1L-27.7,1031.3L-33.4,992.8L-26.1,979.1L1.9,976.7L0.9,908.4L98.8,909.8L99.0,869.4L211.3,934.0L165.6,934.5L180.0,1049.6L194.4,1164.7L199.5,1168.0L192.9,1186.6L73.2,1187.0L68.6,1193.0L57.1,1191.2L40.3,1196.5L19.4,1189.0L10.0,1189.7L4.9,1205.4L-5.1,1210.2L-24.8,1191.9L-42.9,1172.3L-59.7,1165.2L-59.7,1157.4L-59.7,1157.7L-59.7,1163.5L-59.7,1161.2L-59.7,1169.7L-59.7,1155.4L-59.7,1142.2L-59.7,1117.1L-59.7,1090.8L-59.7,1077.5L-59.7,1064.2L-59.7,1051.5L-59.7,1040.0Z" data-c="Mauritania"/><path d="M801.6,990.3L808.9,1031.8L820.0,1038.7L820.5,1047.2L832.9,1056.3L826.5,1067.8L815.0,1121.9L813.4,1156.6L775.3,1181.8L762.4,1216.9L774.8,1226.8L774.8,1243.9L793.9,1244.5L790.9,1253.3L782.5,1253.3L781.6,1253.3L776.0,1253.3L755.8,1238.5L748.8,1237.4L725.5,1252.4L702.4,1244.5L686.2,1243.0L677.6,1246.8L660.1,1245.9L642.5,1253.3L627.4,1253.3L591.1,1244.2L577.1,1250.7L561.8,1250.3L550.6,1240.2L520.6,1230.2L488.6,1233.4L480.9,1239.2L476.7,1253.3L468.1,1253.3L466.0,1253.3L443.3,1253.3L432.5,1253.3L422.5,1253.3L423.2,1253.3L388.8,1253.3L387.8,1244.4L371.1,1226.9L367.1,1214.8L369.4,1201.9L388.6,1200.9L399.5,1191.4L440.3,1189.1L466.8,1184.8L469.4,1168.4L485.7,1150.6L485.6,1089.2L527.7,1077.3L614.1,1024.9L716.4,974.1L763.6,985.6L780.4,1000.2L801.6,990.3Z" data-c="Niger"/><path d="M1424.5,727.8L1419.3,736.1L1408.5,732.4L1402.3,750.2L1409.7,753.2L1402.1,756.9L1400.8,763.9L1414.8,760.3L1415.6,770.7L1400.7,813.3L1397.8,806.4L1381.1,767.5L1389.7,758.7L1387.7,757.2L1395.6,744.7L1401.6,724.6L1405.9,717.9L1406.8,717.6L1416.8,717.6L1419.5,712.9L1427.5,712.6L1428.0,723.5L1423.9,727.6L1424.5,727.8Z" data-c="Israel"/><path d="M1427.5,712.6L1419.5,712.9L1416.8,717.6L1406.8,717.6L1417.4,695.8L1432.3,677.1L1432.8,676.1L1446.2,677.5L1451.1,687.9L1434.8,698.0L1427.5,712.6Z" data-c="Lebanon"/><path d="M1414.8,760.3L1400.8,763.9L1402.1,756.9L1409.7,753.2L1402.3,750.2L1408.5,732.4L1419.3,736.1L1419.3,752.5L1414.8,760.3Z" data-c="Palestine"/><path d="M641.2,791.8L628.5,743.9L610.2,733.2L609.8,726.7L585.4,710.8L582.9,690.7L601.2,675.8L608.2,653.9L603.5,628.5L609.6,614.8L642.1,604.0L663.0,607.2L662.1,620.7L687.4,610.9L689.6,616.0L674.6,629.1L674.4,641.4L684.7,648.0L680.9,671.1L661.2,684.5L666.9,699.0L682.3,699.5L689.8,712.2L701.2,716.3L699.5,736.8L685.0,744.5L675.7,753.0L655.2,763.3L658.4,774.3L655.8,785.6L641.2,791.8Z" data-c="Tunisia"/><path d="M99.0,869.4L99.6,864.3L99.5,862.5L99.3,830.9L147.5,811.2L177.3,807.1L201.7,800.0L213.2,786.7L248.0,776.1L249.3,756.3L266.6,754.0L280.1,744.1L319.1,739.7L324.6,729.3L316.8,723.6L306.5,695.5L304.6,679.3L293.5,662.2L322.2,647.6L354.4,643.0L373.2,632.0L402.0,623.9L452.6,619.1L501.9,616.9L517.0,620.9L545.1,610.4L577.1,610.2L589.2,616.4L609.6,614.8L603.5,628.5L608.2,653.9L601.2,675.8L582.9,690.7L585.4,710.8L609.8,726.7L610.2,733.2L628.5,743.9L641.2,791.8L650.9,815.4L652.5,827.7L647.2,849.5L649.5,861.7L645.6,876.2L648.2,893.0L636.4,904.1L654.0,923.6L655.2,935.0L665.8,949.9L679.8,945.0L703.3,957.4L716.4,974.1L614.1,1024.9L527.7,1077.3L485.6,1089.2L452.5,1091.8L452.2,1074.8L438.3,1070.5L419.7,1062.9L412.6,1050.4L311.9,992.2L211.3,934.0L99.0,869.4Z" data-c="Algeria"/><path d="M1419.3,736.1L1424.5,727.8L1457.7,738.3L1516.2,709.9L1528.2,742.4L1522.5,746.4L1462.8,759.8L1492.5,786.4L1482.7,791.0L1477.7,799.9L1454.9,803.6L1447.8,813.2L1434.9,821.4L1401.6,817.2L1400.7,813.3L1415.6,770.7L1414.8,760.3L1419.3,752.5L1419.3,736.1Z" data-c="Jordan"/><path d="M1790.3,800.6L1796.6,812.4L1793.9,818.5L1803.4,838.6L1782.4,839.3L1775.0,826.6L1748.3,824.0L1770.2,798.4L1790.3,800.6Z" data-c="Kuwait"/><path d="M1528.2,742.4L1516.2,709.9L1582.3,682.2L1593.6,649.9L1590.8,630.4L1607.1,623.9L1622.4,607.2L1635.1,603.0L1670.0,606.5L1680.4,613.3L1694.7,608.8L1714.0,640.6L1733.6,648.6L1735.8,664.2L1720.9,673.4L1713.9,694.2L1734.7,719.5L1771.2,734.2L1786.6,754.4L1781.6,773.7L1791.2,773.7L1791.5,787.9L1807.9,802.0L1790.3,800.6L1770.2,798.4L1748.3,824.0L1692.9,821.9L1608.6,768.3L1564.2,749.6L1528.2,742.4Z" data-c="Iraq"/><path d="M1925.4,485.8L1938.6,476.9L1972.5,471.3L1992.7,478.8L2013.6,499.7L2028.9,498.4L2062.5,498.1L2057.7,484.7L2083.2,475.4L2089.6,460.0L2089.6,474.0L2089.6,495.3L2089.6,500.8L2089.6,499.6L2089.6,504.4L2089.6,531.9L2089.6,550.3L2089.6,562.9L2089.6,575.9L2089.6,587.3L2089.6,603.7L2089.6,602.8L2089.6,595.7L2089.6,605.2L2089.6,610.4L2089.6,631.7L2089.6,639.8L2089.6,643.8L2089.6,655.9L2089.6,659.5L2089.6,649.4L2089.6,626.9L2089.6,625.9L2089.6,602.3L2089.6,599.4L2069.5,585.9L2048.3,583.4L2035.2,588.4L2015.2,587.6L1994.1,602.9L1967.9,608.0L1962.3,589.2L1966.6,561.3L1943.4,552.3L1951.0,534.0L1931.2,532.5L1937.8,510.0L1965.9,516.5L1992.1,508.0L1970.4,492.0L1961.8,476.7L1937.8,483.5L1934.8,503.1L1925.4,485.8Z" data-c="Turkmenistan"/><path d="M1807.9,802.0L1791.5,787.9L1791.2,773.7L1781.6,773.7L1786.6,754.4L1771.2,734.2L1734.7,719.5L1713.9,694.2L1720.9,673.4L1735.8,664.2L1733.6,648.6L1714.0,640.6L1694.7,608.8L1678.3,587.4L1684.3,579.2L1674.9,548.6L1695.3,541.0L1700.1,551.0L1715.2,563.4L1735.6,566.9L1746.5,566.1L1781.6,546.4L1792.8,544.5L1801.6,552.3L1791.4,565.5L1810.0,579.4L1817.4,578.1L1826.9,597.8L1855.1,603.4L1875.9,616.7L1918.3,621.3L1965.0,614.3L1967.9,608.0L1994.1,602.9L2015.2,587.6L2035.2,588.4L2048.3,583.4L2069.5,585.9L2089.6,599.4L2089.6,602.3L2089.6,625.9L2089.6,626.9L2089.6,649.4L2089.6,682.6L2089.6,702.0L2089.6,705.9L2089.6,720.5L2089.6,741.8L2089.6,758.7L2089.6,763.2L2089.6,780.4L2089.6,804.6L2089.6,818.6L2089.6,834.7L2089.6,846.4L2089.6,869.9L2089.6,874.2L2089.6,886.5L2089.6,900.3L2089.6,931.3L2089.6,923.2L2089.6,917.0L2071.6,913.6L2058.9,880.9L2044.6,876.2L2021.6,880.9L1991.5,893.8L1955.1,885.0L1924.9,864.5L1896.2,856.9L1876.2,831.6L1854.2,796.0L1838.1,800.4L1819.1,791.5L1807.9,802.0Z" data-c="Iran"/><path d="M1424.5,727.8L1423.9,727.6L1428.0,723.5L1427.5,712.6L1434.8,698.0L1451.1,687.9L1446.2,677.5L1432.8,676.1L1430.0,655.7L1437.3,644.7L1445.3,638.9L1453.3,633.1L1454.9,618.2L1464.7,623.4L1497.6,616.0L1513.4,621.0L1538.0,620.9L1572.4,610.9L1588.4,611.3L1622.4,607.2L1607.1,623.9L1590.8,630.4L1593.6,649.9L1582.3,682.2L1516.2,709.9L1457.7,738.3L1424.5,727.8Z" data-c="Syria"/><path d="M1746.5,566.1L1735.6,566.9L1723.5,551.5L1723.6,547.3L1710.4,547.4L1701.6,540.3L1695.3,541.0L1683.6,533.2L1661.4,526.6L1664.3,513.6L1659.2,504.2L1700.7,500.0L1706.8,507.0L1718.2,511.7L1712.2,518.4L1728.1,527.5L1719.7,536.0L1732.4,543.2L1745.7,547.6L1746.5,566.1Z" data-c="Armenia"/><path d="M1199.3,102.1L1230.8,108.9L1235.0,115.5L1250.6,112.3L1279.9,118.7L1282.8,131.2L1276.3,138.3L1295.0,155.8L1307.2,160.7L1305.4,165.5L1325.5,170.2L1334.1,177.3L1322.5,183.1L1298.5,182.2L1292.7,184.7L1299.8,193.5L1307.1,210.6L1281.4,212.2L1272.2,218.0L1270.3,231.5L1258.4,228.9L1231.5,230.2L1223.7,224.0L1212.5,228.6L1201.2,224.7L1177.8,224.2L1144.5,217.8L1114.3,215.7L1091.2,216.3L1074.8,223.6L1060.5,224.6L1059.9,212.7L1050.8,200.4L1068.6,194.9L1068.8,184.3L1060.5,174.1L1059.2,162.3L1088.0,162.5L1120.5,152.5L1127.4,137.4L1151.9,128.9L1149.1,116.9L1167.2,112.4L1199.3,102.1Z" data-c="Belarus"/><path d="M1307.1,210.6L1318.2,211.7L1325.8,205.6L1334.8,207.0L1365.7,204.4L1384.9,219.5L1377.3,224.9L1379.8,233.2L1403.7,234.5L1414.3,246.0L1413.7,251.3L1451.5,260.7L1474.4,256.4L1492.9,268.9L1510.3,268.6L1554.3,277.3L1554.7,285.1L1542.5,299.1L1549.2,313.8L1544.4,322.7L1515.5,324.7L1500.2,332.1L1499.2,343.9L1475.3,346.1L1455.5,354.7L1427.5,356.1L1401.8,366.0L1403.3,380.3L1398.8,379.5L1395.0,374.3L1385.4,373.2L1364.1,367.5L1356.3,374.1L1352.2,371.2L1305.8,364.5L1303.7,354.5L1276.1,357.8L1265.0,372.5L1241.9,392.2L1228.4,387.6L1214.3,391.9L1201.0,387.0L1208.5,384.1L1213.8,374.9L1221.9,366.4L1219.8,361.7L1226.0,359.5L1228.9,363.2L1246.6,364.0L1254.5,362.0L1248.9,359.3L1251.0,355.3L1240.5,348.6L1236.2,337.4L1225.4,333.0L1227.5,324.0L1214.1,316.8L1201.7,315.9L1179.8,307.5L1159.9,310.2L1152.8,314.1L1140.2,314.1L1132.8,320.4L1110.7,322.9L1100.5,327.0L1086.7,320.5L1067.5,320.4L1049.0,317.4L1036.1,323.2L1034.1,316.0L1017.4,308.7L1023.4,298.0L1031.6,291.0L1038.1,292.6L1030.4,280.6L1057.5,258.4L1072.4,255.3L1075.5,247.8L1060.5,224.6L1074.8,223.6L1091.2,216.3L1114.3,215.7L1144.5,217.8L1177.8,224.2L1201.2,224.7L1212.5,228.6L1223.7,224.0L1231.5,230.2L1258.4,228.9L1270.3,231.5L1272.2,218.0L1281.4,212.2L1307.1,210.6Z" data-c="Ukraine"/><path d="M1059.2,162.3L1060.5,174.1L1068.8,184.3L1068.6,194.9L1050.8,200.4L1059.9,212.7L1060.5,224.6L1075.5,247.8L1072.4,255.3L1057.5,258.4L1030.4,280.6L1038.1,292.6L1031.6,291.0L1003.3,280.8L981.8,284.6L967.7,281.8L950.0,287.6L934.9,278.1L922.7,281.7L920.9,280.1L907.3,267.0L885.1,265.3L882.3,257.0L861.7,254.0L857.3,260.9L841.1,255.4L842.9,248.1L820.7,245.8L806.5,237.1L794.2,220.1L796.6,210.9L789.2,196.7L778.3,187.2L786.6,180.0L779.7,166.5L800.0,158.6L846.7,146.3L884.3,137.3L914.1,141.8L916.3,148.3L945.1,148.6L981.9,151.7L1036.8,151.2L1052.0,154.1L1059.2,162.3Z" data-c="Poland"/><path d="M865.1,316.7L862.8,327.6L846.0,327.7L851.7,333.5L841.8,350.6L836.2,355.1L810.0,355.8L795.0,361.8L770.4,359.8L727.6,352.9L721.0,343.6L691.5,348.2L688.1,353.3L669.9,349.5L654.6,348.8L641.2,343.9L645.7,337.4L644.7,332.7L653.6,331.2L668.7,338.6L672.9,331.6L699.2,332.7L720.6,327.9L734.9,328.7L744.3,334.2L747.1,329.7L742.8,312.3L753.5,308.9L764.0,296.6L786.2,305.2L803.1,294.3L813.6,292.3L836.7,300.4L850.8,299.1L864.5,304.1L862.1,307.5L865.1,316.7Z" data-c="Austria"/><path d="M1017.4,308.7L1034.1,316.0L1036.1,323.2L1017.9,328.7L1003.8,346.8L985.7,364.9L961.8,369.9L943.2,368.7L920.3,375.7L909.1,379.8L884.5,374.6L862.2,363.2L852.7,359.9L846.9,350.9L841.8,350.6L851.7,333.5L846.0,327.7L862.8,327.6L865.1,316.7L880.2,323.5L891.3,326.5L916.3,323.2L918.7,317.8L930.6,317.0L945.1,312.9L948.3,314.6L962.3,311.2L969.4,305.0L979.2,303.3L1011.1,311.5L1017.4,308.7Z" data-c="Hungary"/><path d="M1152.8,314.1L1159.9,310.2L1179.8,307.5L1201.7,315.9L1214.1,316.8L1227.5,324.0L1225.4,333.0L1236.2,337.4L1240.5,348.6L1251.0,355.3L1248.9,359.3L1254.5,362.0L1246.6,364.0L1228.9,363.2L1226.0,359.5L1219.8,361.7L1221.9,366.4L1213.8,374.9L1208.5,384.1L1201.0,387.0L1195.6,374.8L1198.8,363.4L1197.9,351.7L1180.7,335.8L1171.1,324.6L1161.9,316.7L1152.8,314.1Z" data-c="Moldova"/><path d="M1201.0,387.0L1214.3,391.9L1228.4,387.6L1241.9,392.2L1242.6,399.0L1228.1,404.8L1219.0,402.3L1210.7,434.5L1193.1,431.7L1171.4,422.0L1136.3,428.2L1121.5,435.0L1077.6,433.6L1054.7,429.4L1043.1,431.4L1034.5,420.4L1029.1,415.7L1036.0,411.3L1028.6,407.9L1019.3,413.9L1001.9,406.2L999.5,395.2L981.3,388.9L978.0,380.4L961.8,369.9L985.7,364.9L1003.8,346.8L1017.9,328.7L1036.1,323.2L1049.0,317.4L1067.5,320.4L1086.7,320.5L1100.5,327.0L1110.7,322.9L1132.8,320.4L1140.2,314.1L1152.8,314.1L1161.9,316.7L1171.1,324.6L1180.7,335.8L1197.9,351.7L1198.8,363.4L1195.6,374.8L1201.0,387.0Z" data-c="Romania"/><path d="M779.7,166.5L786.6,180.0L778.3,187.2L789.2,196.7L796.6,210.9L794.2,220.1L806.5,237.1L793.2,239.9L785.3,236.9L777.8,242.0L756.3,247.1L745.2,253.7L723.5,259.6L728.8,267.5L732.0,278.8L747.2,285.2L764.0,296.6L753.5,308.9L742.8,312.3L747.1,329.7L744.3,334.2L734.9,328.7L720.6,327.9L699.2,332.7L672.9,331.6L668.7,338.6L653.6,331.2L644.7,332.7L612.6,324.5L606.5,330.3L581.1,330.1L584.9,311.1L599.9,292.9L557.0,288.0L542.9,281.0L544.6,269.3L538.6,263.3L542.0,245.2L537.0,217.3L554.9,217.3L562.4,207.3L569.9,182.8L564.4,173.8L570.2,168.2L595.1,166.7L600.7,172.6L620.9,159.5L614.1,149.4L612.7,134.3L635.3,137.8L654.4,133.8L654.9,144.1L685.1,150.3L684.7,159.8L715.1,154.8L731.9,147.5L765.6,158.0L779.7,166.5Z" data-c="Germany"/><path d="M1034.5,420.4L1043.1,431.4L1054.7,429.4L1077.6,433.6L1121.5,435.0L1136.3,428.2L1171.4,422.0L1193.1,431.7L1210.7,434.5L1195.2,445.5L1184.3,464.6L1193.9,479.8L1168.2,476.2L1137.8,484.6L1137.5,497.9L1110.4,500.4L1089.3,491.1L1065.5,498.4L1043.3,497.7L1041.2,480.0L1026.3,471.5L1031.2,467.7L1028.0,464.5L1033.0,456.0L1044.3,447.7L1029.8,436.2L1027.2,426.4L1034.5,420.4Z" data-c="Bulgaria"/><path d="M1143.0,658.7L1139.2,666.5L1096.2,668.8L1096.5,664.4L1060.1,659.2L1065.7,647.9L1082.0,656.8L1105.2,655.3L1127.5,657.2L1126.7,661.9L1143.0,658.7Z" data-c="Greece"/><path d="M1043.3,497.7L1065.5,498.4L1089.3,491.1L1110.4,500.4L1137.5,497.9L1137.8,484.6L1152.3,491.7L1143.1,508.4L1136.0,511.4L1117.8,510.6L1102.2,508.1L1066.1,515.0L1086.8,530.0L1071.6,534.3L1055.1,534.4L1039.3,520.6L1033.7,526.5L1040.3,542.4L1055.3,554.9L1044.0,560.8L1060.6,573.1L1075.4,580.8L1075.8,595.9L1048.2,588.8L1057.0,602.4L1038.1,605.2L1049.4,628.7L1029.6,629.1L1005.1,617.5L993.9,596.1L988.6,578.4L977.0,566.1L961.7,550.9L959.7,543.3L973.6,530.4L975.3,521.7L985.1,517.9L985.6,510.9L1005.2,508.5L1016.6,502.7L1032.7,503.2L1037.6,498.6L1043.3,497.7Z" data-c="Greece"/><path d="M1694.7,608.8L1680.4,613.3L1670.0,606.5L1635.1,603.0L1622.4,607.2L1588.4,611.3L1572.4,610.9L1538.0,620.9L1513.4,621.0L1497.6,616.0L1464.7,623.4L1454.9,618.2L1453.3,633.1L1445.3,638.9L1437.3,644.7L1426.3,632.7L1437.6,622.6L1419.5,624.9L1394.4,618.8L1373.9,634.1L1328.7,637.1L1304.5,622.8L1272.2,621.9L1265.4,633.0L1244.7,636.1L1215.9,622.0L1183.4,622.5L1165.6,595.9L1143.8,581.1L1158.3,560.4L1139.4,547.6L1172.5,522.1L1218.5,521.1L1231.1,500.8L1287.9,504.3L1323.8,487.0L1358.6,479.5L1408.0,478.9L1460.1,497.7L1503.0,508.0L1537.7,503.9L1563.4,506.3L1598.6,492.4L1630.4,491.1L1659.2,504.2L1664.3,513.6L1661.4,526.6L1683.6,533.2L1695.3,541.0L1674.9,548.6L1684.3,579.2L1678.3,587.4L1694.7,608.8Z" data-c="Turkey"/><path d="M1137.8,484.6L1168.2,476.2L1193.9,479.8L1197.4,490.1L1223.6,498.6L1218.1,505.2L1182.6,506.7L1169.9,514.9L1145.0,529.3L1135.7,516.8L1136.0,511.4L1143.1,508.4L1152.3,491.7L1137.8,484.6Z" data-c="Turkey"/><path d="M985.6,510.9L985.1,517.9L975.3,521.7L973.6,530.4L959.7,543.3L954.6,541.5L954.0,535.6L937.5,526.6L934.9,513.9L937.4,495.8L941.5,487.5L936.4,483.3L934.5,474.8L947.4,461.6L949.3,466.6L957.4,464.3L963.7,471.5L970.8,474.2L972.8,483.8L969.1,492.9L973.3,504.4L985.6,510.9Z" data-c="Albania"/><path d="M852.7,359.9L862.2,363.2L884.5,374.6L909.1,379.8L920.3,375.7L927.5,386.1L937.1,393.7L925.6,403.7L912.0,397.8L891.4,398.2L865.7,393.8L851.7,394.3L845.3,399.9L834.6,393.8L828.3,404.8L842.9,417.3L849.5,425.6L863.1,435.5L874.5,441.4L885.8,452.6L912.2,462.7L908.9,467.2L880.9,457.3L863.6,447.7L836.3,439.8L811.2,420.2L817.2,418.2L803.6,407.0L803.1,398.0L783.8,393.8L774.7,405.3L765.9,396.3L766.5,387.1L767.6,386.7L788.4,387.6L793.9,383.1L804.0,387.4L815.7,387.9L815.6,380.5L826.1,377.8L829.0,367.0L852.7,359.9Z" data-c="Croatia"/><path d="M644.7,332.7L645.7,337.4L641.2,343.9L654.6,348.8L669.9,349.5L667.5,360.4L654.4,365.0L632.3,361.6L625.8,372.4L611.7,373.2L606.5,369.0L589.7,378.0L575.3,379.3L562.4,373.6L552.2,361.9L537.9,366.0L538.5,354.0L560.3,339.0L559.3,332.2L572.9,334.7L581.1,330.1L606.5,330.3L612.6,324.5L644.7,332.7Z" data-c="Switzerland"/><path d="M538.6,263.3L544.6,269.3L542.9,281.0L534.3,281.5L527.6,279.2L530.8,264.3L538.6,263.3Z" data-c="Luxembourg"/><path d="M542.0,245.2L538.6,263.3L530.8,264.3L527.6,279.2L501.5,267.1L486.1,269.1L465.3,256.5L451.4,245.8L437.6,245.4L433.3,236.1L457.1,230.8L479.1,232.9L506.7,227.3L525.6,239.0L542.0,245.2Z" data-c="Belgium"/><path d="M564.4,173.8L569.9,182.8L562.4,207.3L554.9,217.3L537.0,217.3L542.0,245.2L525.6,239.0L506.7,227.3L479.1,232.9L457.1,230.8L472.5,223.5L498.7,184.2L539.6,173.0L564.4,173.8Z" data-c="Netherlands"/><path d="M88.5,483.2L99.4,476.4L111.5,472.5L119.0,485.6L136.7,485.6L141.7,482.2L159.1,483.1L167.5,496.5L153.7,503.7L153.3,524.5L148.5,528.4L147.3,541.0L134.4,543.2L146.3,559.2L138.1,576.7L148.4,584.6L144.3,591.9L133.2,601.9L135.7,610.7L123.7,617.6L108.0,613.9L92.6,616.8L97.1,596.0L94.3,579.6L81.0,577.1L73.8,567.0L76.2,549.6L88.1,539.9L90.2,529.1L96.5,513.0L95.8,501.8L89.8,492.2L88.5,483.2Z" data-c="Portugal"/><path d="M135.7,610.7L133.2,601.9L144.3,591.9L148.4,584.6L138.1,576.7L146.3,559.2L134.4,543.2L147.3,541.0L148.5,528.4L153.3,524.5L153.7,503.7L167.5,496.5L159.1,483.1L141.7,482.2L136.7,485.6L119.0,485.6L111.5,472.5L99.4,476.4L88.5,483.2L90.0,464.2L77.8,452.6L120.0,433.4L156.6,438.2L196.6,438.0L228.4,442.6L253.2,441.2L301.4,442.0L313.3,452.4L368.3,464.5L379.1,458.8L412.7,470.8L447.4,467.4L449.0,482.9L420.7,500.6L382.4,506.3L379.8,515.3L361.4,530.0L349.9,551.7L361.5,567.0L344.3,578.9L337.8,596.2L315.3,601.5L294.1,622.0L256.3,622.4L227.8,621.9L209.1,631.3L197.7,641.4L183.1,639.2L172.0,630.2L163.5,614.9L135.7,610.7Z" data-c="Spain"/><path d="M173.2,163.5L178.2,182.6L155.6,206.4L102.6,222.2L60.4,218.1L84.6,190.3L69.0,163.2L109.6,142.3L132.2,129.8L138.3,144.1L132.2,158.4L150.6,158.0L173.2,163.5Z" data-c="Ireland"/><path d="M669.9,349.5L688.1,353.3L691.5,348.2L721.0,343.6L727.6,352.9L770.4,359.8L767.1,372.9L774.3,384.2L750.5,380.3L726.2,389.8L727.8,403.1L724.2,410.6L734.0,424.2L762.0,437.7L777.0,459.7L810.3,481.2L833.6,481.0L840.9,486.9L832.5,492.2L859.3,501.9L881.2,509.9L906.8,523.8L909.9,528.8L904.3,538.4L887.7,525.9L861.7,521.5L849.3,538.8L870.8,548.7L867.2,562.6L854.7,564.2L838.8,587.0L826.4,589.1L826.5,580.9L832.6,566.6L839.1,560.9L827.4,545.5L818.3,532.0L806.0,528.7L797.1,517.2L777.9,512.4L765.0,501.6L742.9,499.9L719.6,487.9L692.3,470.5L671.9,455.2L662.7,428.8L647.9,425.7L623.6,416.9L609.8,420.5L592.5,432.9L580.2,434.8L583.6,423.3L567.4,419.9L559.6,399.3L570.1,391.1L561.3,381.1L562.4,373.6L575.3,379.3L589.7,378.0L606.5,369.0L611.7,373.2L625.8,372.4L632.3,361.6L654.4,365.0L667.5,360.4L669.9,349.5Z" data-c="Italy"/><path d="M798.9,582.8L821.5,580.5L810.8,601.5L815.2,609.8L809.0,623.4L786.1,613.4L770.9,610.5L729.3,597.0L733.4,583.3L768.3,585.7L798.9,582.8Z" data-c="Italy"/><path d="M618.2,509.3L633.2,501.1L651.0,520.0L646.8,555.3L633.3,553.6L621.1,562.5L609.8,555.4L608.7,523.2L601.8,508.0L618.2,509.3Z" data-c="Italy"/><path d="M654.4,133.8L635.3,137.8L612.7,134.3L600.6,119.5L599.7,92.3L604.7,85.1L613.3,77.1L639.5,75.4L650.0,68.1L674.0,60.5L673.0,74.2L664.2,82.9L667.8,90.4L684.0,94.4L676.7,104.5L667.8,101.6L646.3,120.8L654.4,133.8Z" data-c="Denmark"/><path d="M727.5,103.7L737.0,117.1L719.1,138.7L687.9,123.6L683.7,112.5L727.5,103.7Z" data-c="Denmark"/><path d="M173.2,163.5L150.6,158.0L132.2,158.4L138.3,144.1L132.2,129.8L157.2,128.7L189.2,145.2L173.2,163.5Z" data-c="United Kingdom"/><path d="M265.8,175.9L266.0,175.9L270.2,160.4L250.3,144.0L249.8,143.6L213.6,138.9L206.5,131.7L217.4,119.8L207.5,112.4L191.5,125.0L189.7,99.3L174.6,85.8L185.5,58.2L208.7,36.5L232.5,38.6L268.5,36.4L236.6,65.3L267.0,61.6L299.7,61.7L292.0,83.5L265.1,107.4L295.9,109.1L298.3,111.9L324.9,143.3L345.4,147.6L363.7,178.0L372.2,188.5L408.4,193.6L404.8,210.7L389.5,218.5L401.5,232.3L374.6,246.3L334.7,246.0L283.9,253.3L269.9,248.1L250.3,260.6L222.6,257.5L201.7,267.7L185.8,262.4L229.5,234.4L256.3,228.7L256.1,228.6L209.4,224.2L200.9,213.6L232.2,205.3L215.9,190.9L221.5,173.5L265.8,175.9Z" data-c="United Kingdom"/><path d="M1743.5,483.7L1751.9,484.6L1772.4,500.8L1785.5,502.6L1790.6,495.8L1808.5,485.1L1824.2,499.1L1839.3,518.1L1853.3,519.3L1862.4,526.5L1837.9,528.6L1832.7,549.3L1827.5,558.7L1816.7,564.9L1817.4,578.1L1810.0,579.4L1791.4,565.5L1801.6,552.3L1792.8,544.5L1781.6,546.4L1746.5,566.1L1745.7,547.6L1732.4,543.2L1719.7,536.0L1728.1,527.5L1712.2,518.4L1718.2,511.7L1706.8,507.0L1700.7,500.0L1708.0,495.7L1730.3,503.3L1746.3,505.0L1750.3,501.8L1735.7,487.4L1743.5,483.7Z" data-c="Azerbaijan"/><path d="M1735.6,566.9L1715.2,563.4L1700.1,551.0L1695.3,541.0L1701.6,540.3L1710.4,547.4L1723.6,547.3L1723.5,551.5L1735.6,566.9Z" data-c="Azerbaijan"/><path d="M1550.9,441.7L1554.5,438.6L1579.8,443.1L1623.8,447.5L1664.4,460.2L1669.5,465.2L1687.7,461.0L1715.5,466.6L1724.7,477.5L1743.5,483.7L1735.7,487.4L1750.3,501.8L1746.3,505.0L1730.3,503.3L1708.0,495.7L1700.7,500.0L1659.2,504.2L1630.4,491.1L1598.6,492.4L1603.1,481.0L1595.6,462.8L1578.4,453.0L1561.9,449.9L1550.9,441.7Z" data-c="Georgia"/><path d="M770.4,359.8L795.0,361.8L810.0,355.8L836.2,355.1L841.8,350.6L846.9,350.9L852.7,359.9L829.0,367.0L826.1,377.8L815.6,380.5L815.7,387.9L804.0,387.4L793.9,383.1L788.4,387.6L767.6,386.7L774.3,384.2L767.1,372.9L770.4,359.8Z" data-c="Slovenia"/><path d="M1031.6,291.0L1023.4,298.0L1017.4,308.7L1011.1,311.5L979.2,303.3L969.4,305.0L962.3,311.2L948.3,314.6L945.1,312.9L930.6,317.0L918.7,317.8L916.3,323.2L891.3,326.5L880.2,323.5L865.1,316.7L862.1,307.5L864.5,304.1L868.7,298.2L881.9,298.7L892.1,295.9L892.9,293.4L898.7,292.2L900.6,286.1L907.5,284.9L912.1,280.1L920.9,280.1L922.7,281.7L934.9,278.1L950.0,287.6L967.7,281.8L981.8,284.6L1003.3,280.8L1031.6,291.0Z" data-c="Slovakia"/><path d="M1401.6,817.2L1434.9,821.4L1447.8,813.2L1454.9,803.6L1477.7,799.9L1482.7,791.0L1492.5,786.4L1462.8,759.8L1522.5,746.4L1528.2,742.4L1564.2,749.6L1608.6,768.3L1692.9,821.9L1748.3,824.0L1775.0,826.6L1782.4,839.3L1803.4,838.6L1815.1,861.6L1829.9,867.7L1834.9,877.1L1855.3,888.3L1857.1,899.3L1854.2,908.2L1857.9,917.1L1866.5,924.6L1870.5,933.3L1874.9,939.9L1883.9,945.2L1892.2,943.3L1897.9,953.5L1899.1,959.6L1910.5,986.6L2000.2,1000.1L2006.2,994.5L2019.9,1013.3L2000.0,1066.7L1910.5,1093.3L1824.4,1103.5L1796.6,1115.6L1775.2,1143.5L1761.2,1148.0L1753.7,1139.1L1742.3,1140.5L1713.4,1137.8L1708.0,1135.1L1673.5,1135.7L1665.5,1138.1L1653.2,1131.2L1645.2,1144.3L1648.3,1155.5L1635.3,1164.1L1631.3,1152.7L1622.4,1144.7L1620.0,1134.0L1604.6,1124.4L1588.7,1102.1L1580.2,1080.3L1559.6,1062.0L1546.3,1057.6L1526.5,1032.2L1523.1,1013.7L1524.4,997.9L1507.3,968.3L1493.3,957.9L1477.2,952.4L1467.3,937.1L1468.9,931.1L1460.6,917.3L1451.9,911.3L1440.3,891.5L1422.0,870.0L1406.9,851.6L1392.0,851.8L1396.7,837.1L1398.0,827.8L1401.6,817.2Z" data-c="Saudi Arabia"/><path d="M1335.3,662.9L1340.9,664.3L1349.0,662.0L1354.8,662.3L1356.9,664.0L1357.5,666.6L1359.0,665.6L1363.5,666.2L1369.2,664.2L1372.4,665.1L1373.3,667.3L1342.6,678.1L1328.0,674.6L1321.1,663.9L1335.3,662.9Z" data-c="Cyprus"/><path d="M293.5,662.2L304.6,679.3L306.5,695.5L316.8,723.6L324.6,729.3L319.1,739.7L280.1,744.1L266.6,754.0L249.3,756.3L248.0,776.1L213.2,786.7L201.7,800.0L177.3,807.1L147.5,811.2L99.3,830.9L99.5,862.5L95.0,862.5L95.7,876.8L77.2,877.6L67.6,883.7L54.0,883.7L43.3,880.3L18.1,883.1L8.4,903.9L-0.9,905.9L-15.0,939.5L-56.4,968.2L-59.7,1005.1L-59.7,1017.0L-59.7,1026.6L-59.7,1028.8L-59.7,1028.8L-59.7,1016.4L-59.7,1009.1L-59.7,995.2L-59.7,986.2L-59.7,967.4L-59.7,950.4L-59.7,946.1L-59.7,930.6L-59.7,916.4L-59.7,899.9L-53.0,890.1L-34.0,862.9L-33.4,862.6L-18.5,852.3L9.3,849.4L32.8,831.2L47.8,824.0L72.7,801.8L65.2,768.6L76.6,745.7L80.6,731.6L99.8,713.6L129.7,701.4L151.8,690.4L171.8,662.8L181.2,646.4L203.2,646.5L221.1,657.8L249.5,656.0L280.5,661.9L293.5,662.2Z" data-c="Morocco"/><path d="M1458.7,1013.3L1340.3,1013.3L1224.5,1013.3L1104.5,1013.3L1104.5,915.2L1104.5,820.3L1095.6,798.8L1103.2,782.4L1098.6,770.9L1109.4,758.2L1149.1,757.7L1177.9,764.8L1207.4,772.7L1221.3,776.8L1244.3,768.3L1256.6,760.7L1282.9,758.5L1304.2,761.9L1312.2,775.1L1319.2,766.4L1343.1,772.7L1366.4,774.2L1381.1,767.5L1397.8,806.4L1400.7,813.3L1392.3,824.0L1385.8,844.2L1377.8,858.1L1370.8,862.7L1360.8,854.1L1347.4,842.2L1326.1,804.0L1323.0,806.4L1335.3,834.5L1353.7,861.4L1376.3,902.9L1387.2,917.4L1396.9,932.4L1423.7,962.0L1417.7,966.6L1418.7,983.9L1453.4,1007.9L1458.7,1013.3Z" data-c="Egypt"/><path d="M1104.5,1013.3L1104.5,1066.6L1070.1,1066.7L1069.8,1077.9L950.7,1026.8L831.6,975.7L801.6,990.3L780.4,1000.2L763.6,985.6L716.4,974.1L703.3,957.4L679.8,945.0L665.8,949.9L655.2,935.0L654.0,923.6L636.4,904.1L648.2,893.0L645.6,876.2L649.5,861.7L647.2,849.5L652.5,827.7L650.9,815.4L641.2,791.8L655.8,785.6L658.4,774.3L655.2,763.3L675.7,753.0L685.0,744.5L699.5,736.8L701.2,716.3L736.2,725.5L748.8,723.2L773.7,727.7L813.3,739.6L827.2,763.3L854.1,768.5L896.1,779.7L927.9,792.9L942.5,786.0L956.8,773.7L949.9,753.3L959.2,740.3L980.7,727.8L1001.3,724.2L1041.6,729.6L1051.8,741.6L1063.0,741.7L1072.5,746.2L1102.1,749.4L1109.4,758.2L1098.6,770.9L1103.2,782.4L1095.6,798.8L1104.5,820.3L1104.5,915.2L1104.5,1013.3Z" data-c="Libya"/><path d="M912.2,462.7L885.8,452.6L874.5,441.4L863.1,435.5L849.5,425.6L842.9,417.3L828.3,404.8L834.6,393.8L845.3,399.9L851.7,394.3L865.7,393.8L891.4,398.2L912.0,397.8L925.6,403.7L936.3,403.6L928.9,415.4L943.3,425.6L938.9,438.2L931.9,439.4L926.3,441.8L916.6,448.0L912.2,462.7Z" data-c="Bosnia and Herz."/><path d="M920.3,375.7L943.2,368.7L961.8,369.9L978.0,380.4L981.3,388.9L999.5,395.2L1001.9,406.2L1019.3,413.9L1028.6,407.9L1036.0,411.3L1029.1,415.7L1034.5,420.4L1027.2,426.4L1029.8,436.2L1044.3,447.7L1033.0,456.0L1028.0,464.5L1031.2,467.7L1026.3,471.5L1012.5,471.9L1002.3,473.5L1001.3,471.5L1004.9,468.3L1008.2,461.8L1004.0,462.0L998.2,457.0L993.3,455.7L989.4,451.5L983.8,449.9L979.5,446.1L974.1,447.6L970.1,456.4L963.0,458.3L965.3,456.0L953.9,450.5L944.2,447.6L939.9,443.9L931.9,439.4L938.9,438.2L943.3,425.6L928.9,415.4L936.3,403.6L925.6,403.7L937.1,393.7L927.5,386.1L920.3,375.7Z" data-c="Serbia"/><path d="M957.4,464.3L949.3,466.6L947.4,461.6L934.5,474.8L936.4,483.3L930.2,481.2L921.8,472.5L908.9,467.2L912.2,462.7L916.6,448.0L926.3,441.8L931.9,439.4L939.9,443.9L944.2,447.6L953.9,450.5L965.3,456.0L963.0,458.3L957.4,464.3Z" data-c="Montenegro"/><path d="M972.8,483.8L970.8,474.2L963.7,471.5L957.4,464.3L963.0,458.3L970.1,456.4L974.1,447.6L979.5,446.1L983.8,449.9L989.4,451.5L993.3,455.7L998.2,457.0L1004.0,462.0L1008.2,461.8L1004.9,468.3L1001.3,471.5L1002.3,473.5L995.6,474.5L978.0,478.6L976.6,484.1L972.8,483.8Z" data-c="Kosovo"/></g>
+
+        <!-- TERRAIN -->
+        <g id="layer-terrain" opacity=".75">
+  <rect x="565" y="200" width="95" height="30" fill="url(#forestPat)"/>
+  <text x="615" y="194" class="lbl-small" text-anchor="middle" font-style="italic">Silva Teutoburgiensis</text>
+  <rect x="520" y="236" width="260" height="30" fill="url(#forestPat)" opacity=".55"/>
+  <rect x="330" y="125" width="85" height="28" fill="url(#forestPat)" opacity=".6"/>
+  <rect x="540" y="370" width="240" height="24" fill="url(#mountainPat)"/>
+  <text x="660" y="365" class="lbl-small" text-anchor="middle">Alpes</text>
+  <rect x="270" y="449" width="140" height="16" fill="url(#mountainPat)"/>
+  <text x="340" y="444" class="lbl-small" text-anchor="middle" font-style="italic">Pyrenaei</text>
+  <rect x="1060" y="290" width="180" height="28" fill="url(#mountainPat)" opacity=".8"/>
+  <text x="1150" y="285" class="lbl-small" text-anchor="middle" font-style="italic">Carpates</text>
+  <rect x="1590" y="450" width="140" height="26" fill="url(#mountainPat)"/>
+  <text x="1660" y="445" class="lbl-small" text-anchor="middle" font-style="italic">Caucasus</text>
+  <path d="M 1700 650 L 1760 680 L 1800 730 L 1820 790 L 1800 830 L 1760 810 L 1720 760 L 1700 700 Z" fill="url(#mountainPat)"/>
+  <text x="1755" y="755" class="lbl-small" font-style="italic" text-anchor="middle" transform="rotate(45 1755 755)">Montes  Zagros</text>
+  <rect x="130" y="700" width="280" height="22" fill="url(#mountainPat)" opacity=".7"/>
+  <text x="270" y="695" class="lbl-small" text-anchor="middle" font-style="italic">Atlas</text>
+  <rect x="180" y="940" width="1100" height="220" fill="url(#desertPat)" opacity=".55"/>
+  <text x="720" y="1040" class="lbl-region" font-size="22" fill="rgba(74,46,20,.3)">SAHARA</text>
+  <rect x="1420" y="900" width="260" height="240" fill="url(#desertPat)" opacity=".5"/>
+  <path d="M 1408 618 L 1418 598 L 1428 618 Z M 1423 618 L 1435 593 L 1448 618 Z" fill="#4a3418" stroke="#2a1808" stroke-width=".7"/>
+</g>
+
+        <!-- RIVERS -->
+        <g id="layer-rivers" stroke="#5a7aa0" stroke-width="1.4" fill="none" opacity=".8">
+  <path d="M 250 222 Q 320 225, 385 228"/>
+  <text x="320" y="238" class="lbl-small" font-style="italic" text-anchor="middle">Tamesis</text>
+  <path d="M 540 345 Q 510 290, 485 240 Q 478 220, 478 210"/>
+  <text x="498" y="290" class="lbl-small" font-style="italic" transform="rotate(82 498 290)">Rhenus</text>
+  <path d="M 600 320 Q 720 340, 850 360 Q 1000 370, 1140 385 Q 1200 395, 1220 398"/>
+  <text x="900" y="355" class="lbl-small" font-style="italic">Danubius</text>
+  <path d="M 1284 800 Q 1300 900, 1310 1000 Q 1314 1060, 1316 1100"/>
+  <text x="1330" y="970" class="lbl-small" font-style="italic" transform="rotate(-82 1330 970)">Nilus</text>
+  <path d="M 1582 614 Q 1650 680, 1720 740 Q 1770 780, 1795 802"/>
+  <text x="1700" y="720" class="lbl-small" font-style="italic" transform="rotate(45 1700 720)">Tigris</text>
+  <path d="M 1493 614 Q 1560 660, 1630 720 Q 1710 770, 1770 800"/>
+  <text x="1600" y="720" class="lbl-small" font-style="italic" transform="rotate(38 1600 720)">Euphrates</text>
+</g>
+
+        <!-- SEA LABELS -->
+        <g id="layer-sealabels">
+  <text x="790" y="680" class="lbl-sea">MARE  NOSTRUM</text>
+  <text x="1240" y="450" class="lbl-sea" font-size="15">PONTUS  EUXINUS</text>
+  <text x="1020" y="610" class="lbl-sea" font-size="13">MARE  AEGAEUM</text>
+  <text x="60" y="400" class="lbl-sea" font-size="15" transform="rotate(-90 60 400)">OCEANUS  ATLANTICUS</text>
+  <text x="340" y="120" class="lbl-sea" font-size="13">MARE  GERMANICUM</text>
+  <text x="1400" y="1050" class="lbl-sea" font-size="13">MARE  RUBRUM</text>
+  <text x="1830" y="880" class="lbl-sea" font-size="12" transform="rotate(30 1830 880)">SINUS  PERSICUS</text>
+</g>
+
+        <!-- IMPERIAL BORDERS -->
+        <g id="layer-borders" fill="none" stroke="#7a1a1a" stroke-width="2" stroke-dasharray="7 5" opacity=".85">
+  <path d="M 280 133 Q 310 135, 340 138"/>
+  <path d="M 485 210 Q 500 260, 540 345 Q 600 330, 720 345 Q 850 365, 1000 380 Q 1130 395, 1240 398"/>
+  <path d="M 1240 398 Q 1290 420, 1340 450 Q 1400 480, 1460 510 Q 1520 550, 1560 600 Q 1550 640, 1500 680 Q 1460 720, 1420 760 Q 1400 800, 1395 830"/>
+  <path d="M 1395 830 Q 1420 860, 1440 920 Q 1440 980, 1420 1040 Q 1380 1080, 1300 1080 Q 1200 1080, 1100 1080 Q 900 1080, 700 1075 Q 500 1070, 340 1050 Q 240 1020, 180 970 Q 140 900, 160 830 Q 180 780, 230 760"/>
+  <path d="M 230 760 Q 220 680, 230 600 Q 245 540, 290 520 Q 340 510, 400 512"/>
+</g>
+
+        <!-- LEYLINES -->
+        <g id="layer-leylines" class="aura-line" stroke="url(#aurLine)" stroke-width="3" fill="none" filter="url(#greenGlow)" opacity=".85">
+  <path d="M 1469 635 L 1440 635" stroke="#3dff9a" stroke-width="4.5" filter="url(#strongGreenGlow)"/>
+  <path d="M 730 484 Q 900 520, 1100 580 Q 1260 620, 1440 635"/>
+  <path d="M 730 484 Q 540 460, 400 500"/>
+  <path d="M 730 484 Q 700 360, 670 240"/>
+  <path d="M 730 484 Q 950 580, 1252 768"/>
+  <path d="M 730 484 Q 500 380, 355 226" stroke-dasharray="3 4"/>
+  <path d="M 1252 768 Q 1340 700, 1440 635" stroke-dasharray="3 4"/>
+  <path d="M 730 484 Q 800 700, 850 780" stroke-dasharray="2 5" opacity=".55"/>
+</g>
+
+        <!-- VEIL -->
+        <g id="layer-veil" class="veil">
+  <use href="#sym-veil" x="1150" y="360" width="40" height="40" transform="translate(-20,-20)"/>
+  <use href="#sym-veil" x="1100" y="345" width="36" height="36" transform="translate(-18,-18)"/>
+  <use href="#sym-veil" x="305" y="700" width="50" height="50" transform="translate(-25,-25)"/>
+  <use href="#sym-veil" x="450" y="145" width="32" height="32" transform="translate(-16,-16)"/>
+  <text x="1125" y="335" class="lbl-small" fill="#5b2a7a" font-style="italic" text-anchor="middle">Rifts of Dacia</text>
+</g>
+
+        <!-- SMOKE -->
+        <g id="layer-smoke" class="siege-smoke" filter="url(#redSmoke)" opacity=".65">
+  <ellipse cx="355" cy="227" rx="28" ry="18" fill="#2a0808"/>
+  <ellipse cx="360" cy="210" rx="16" ry="10" fill="#4a1010"/>
+  <ellipse cx="1790" cy="738" rx="30" ry="18" fill="#2a0808"/>
+  <ellipse cx="485" cy="411" rx="22" ry="14" fill="#2a0808"/>
+  <ellipse cx="215" cy="595" rx="18" ry="12" fill="#2a0808"/>
+</g>
+
+        <!-- REGIONS -->
+        <g id="layer-regions">
+  <text x="300" y="175" class="lbl-region">Britannia</text>
+  <text x="180" y="250" class="lbl-region" font-size="15">Hibernia</text>
+  <text x="430" y="375" class="lbl-region">Gallia</text>
+  <text x="250" y="535" class="lbl-region" font-size="18">Hispania</text>
+  <text x="700" y="290" class="lbl-region">Germania</text>
+  <text x="1100" y="400" class="lbl-region" font-size="17">Dacia</text>
+  <text x="700" y="530" class="lbl-region" font-size="18">Italia</text>
+  <text x="940" y="475" class="lbl-region" font-size="14">Illyricum</text>
+  <text x="1040" y="650" class="lbl-region" font-size="14">Graecia</text>
+  <text x="1370" y="560" class="lbl-region" font-size="15">Asia Minor</text>
+  <text x="1700" y="730" class="lbl-region">Parthia</text>
+  <text x="1400" y="720" class="lbl-region" font-size="13">Syria</text>
+  <text x="1560" y="560" class="lbl-region" font-size="13">Armenia</text>
+  <text x="1650" y="620" class="lbl-region" font-size="11">Media Atrop.</text>
+  <text x="350" y="870" class="lbl-region" font-size="15">Africa</text>
+  <text x="1280" y="940" class="lbl-region" font-size="15">Aegyptus</text>
+  <text x="1550" y="1070" class="lbl-region" font-size="13">Arabia</text>
+</g>
+
+        <g id="layer-markers"></g>
+
+        <g opacity=".35" font-family="IM Fell DW Pica" font-style="italic" fill="#4a2e14">
+          <text x="1000" y="60" text-anchor="middle" font-size="14">· Orbis Terrarum Romanus · Anno Domini LXIV ·</text>
+          <text x="1000" y="1160" text-anchor="middle" font-size="11">Cavendum est a rebus occultis · Sub signo aquilae custoditur ·</text>
+        </g>
+
+        <use href="#sym-compass" x="0" y="0" width="150" height="150" transform="translate(1830,70)"/>
+      </svg>
+    </div>
+
+    <div class="panel cart" id="cart">
+      <div class="pbody">
+        <h1>Imperial Dawn</h1>
+        <div class="sub">Tactical cartograph of the Roman world under the Veil — Anno Domini LXIV.</div>
+        <div class="meta">◈ click a marker · drag to pan · scroll to zoom ◈</div>
+      </div>
+      <div class="phandle" onclick="this.parentElement.classList.toggle('collapsed')">❦ COLOPHON</div>
+    </div>
+
+    <div class="panel legend" id="legend">
+      <div class="pbody">
+        <h3>◆ LEGENDA ◆</h3>
+        <div class="row" data-layer="leylines"><span class="glyph"><svg viewBox="-12 -14 24 28" width="20" height="20"><use href="#sym-flame"/></svg></span><span class="lbl">Auracium leyline</span><span class="tog">SHOW</span></div>
+        <div class="row" data-layer="aquila"><span class="glyph"><svg viewBox="-20 -20 40 40" width="20" height="20"><use href="#sym-aquila"/></svg></span><span class="lbl">Roman legion post</span><span class="tog">SHOW</span></div>
+        <div class="row" data-layer="kerberos"><span class="glyph"><svg viewBox="-14 -12 28 24" width="20" height="20"><use href="#sym-kerberos"/></svg></span><span class="lbl">Kerberos Keep</span><span class="tog">SHOW</span></div>
+        <div class="row" data-layer="wolf"><span class="glyph"><svg viewBox="-8 -8 16 16" width="16" height="16"><use href="#sym-wolf"/></svg></span><span class="lbl">Lupan Tower</span><span class="tog">SHOW</span></div>
+        <div class="row" data-layer="swords"><span class="glyph"><svg viewBox="-12 -12 24 24" width="20" height="20"><use href="#sym-swords"/></svg></span><span class="lbl">Uprising / battle</span><span class="tog">SHOW</span></div>
+        <div class="row" data-layer="crest"><span class="glyph"><svg viewBox="-10 -12 20 24" width="18" height="20"><use href="#sym-crest"/></svg></span><span class="lbl">Parthian Ironbound</span><span class="tog">SHOW</span></div>
+        <div class="row" data-layer="veil"><span class="glyph"><svg viewBox="-15 -15 30 30" width="20" height="20"><use href="#sym-veil"/></svg></span><span class="lbl">Veil anomaly</span><span class="tog">SHOW</span></div>
+        <div class="row" data-layer="borders"><span class="glyph"><svg viewBox="0 0 24 24" width="20" height="20"><line x1="2" y1="12" x2="22" y2="12" stroke="#7a1a1a" stroke-width="2" stroke-dasharray="4 3"/></svg></span><span class="lbl">Imperial border</span><span class="tog">SHOW</span></div>
+      </div>
+      <div class="phandle" onclick="this.parentElement.classList.toggle('collapsed')">✦ LEGENDA</div>
+    </div>
+
+    <div class="zoomctl">
+      <button id="zin">+</button>
+      <button id="zout">−</button>
+      <button id="zrst" style="font-size:11px;">✦</button>
+    </div>
+
+    <div id="tweaks">
+      <h3>◈ TWEAKS ◈</h3>
+      <label>Parchment tone<input type="range" id="tw-tone" min="0" max="100" value="50"></label>
+      <label>Leyline brightness<input type="range" id="tw-glow" min="0" max="100" value="85"></label>
+      <label>Veil shimmer<input type="checkbox" id="tw-veil" checked></label>
+      <label>Blood &amp; scorch<input type="checkbox" id="tw-blood" checked></label>
+      <label>Regional labels<input type="checkbox" id="tw-regions" checked></label>
+    </div>
+
+    <div class="tip" id="tip"><span class="t" id="tip-t"></span><span class="s" id="tip-s"></span></div>
+  </div>
+
+  <aside id="dossier">
+    <div class="dh">
+      <div class="kicker">◆ CODEX IMPERII ◆</div>
+      <h2 id="d-title">Select a location</h2>
+      <div class="lat" id="d-lat">— · —</div>
+    </div>
+    <div class="db" id="d-body">
+      <div class="empty">
+        <div class="big">Sub Aquila<br/>et Umbra.</div>
+        <p>Choose any marker on the cartograph to review its dossier. Every city, cave, and rift of the Imperium has been catalogued by the Kerberos scriveners — though some pages, they say, will not stay still.</p>
+        <div class="idx">
+          <button data-quick="rome">Roma</button>
+          <button data-quick="antioch">Antioch</button>
+          <button data-quick="londinium">Londinium</button>
+          <button data-quick="arbela">Arbela</button>
+          <button data-quick="ctesiphon">Ctesiphon</button>
+          <button data-quick="carthage">Carthage Ruins</button>
+        </div>
+      </div>
+    </div>
+    <div class="df">◆ LIBER MUNDI · PAGINA I ◆</div>
+  </aside>
+</div>
+
+<script>
+/* Projection: lon [-12,+55] -> x [0,2000]; lat [60,15] -> y [0,1200] */
+const P = (lon, lat) => [ (lon + 12) * (2000/67), (60 - lat) * (1200/45) ];
+
+const TWEAKS = /*EDITMODE-BEGIN*/{
+  "parchmentTone": 63,
+  "leylineGlow": 73,
+  "veilShimmer": true,
+  "bloodScorch": true,
+  "showRegions": true
+}/*EDITMODE-END*/;
+
+const LOCATIONS = [
+  { id:'rome', lon:12.48, lat:41.90, name:'Roma', lat_s:'Caput Mundi', icons:['city','kerberos','aquila','wolf'],
+    tags:[['Imperial','crimson'],['Kerberos HQ','crimson'],['Lupan Tower'],['Auracium hub','emerald']],
+    seal:'Here the Eagle roosts, and the Three-Headed Hound dreams with eyes open.',
+    body:[
+      ['Seat of Empire','The largest icon on the cartograph. Rome sits at the confluence of every Auracium ley that crosses the Mare Nostrum — a magical and military heart that beats for every province.'],
+      ['Kerberos Keep','The dark fortress on the Aventine, headquarters of the magical police. Its three obsidian towers are said to contain doors that have never been opened and will never be closed.'],
+      ['Palatine Palace','The imperial residence, humming quietly with warded Auracium. Nero walks these halls.'],
+      ['Lupan Tower','One of the hidden spires where Fatmir & Zerina train their shapeshifting spies — a wolf\'s head carved into the frieze above a door no civilian sees.']
+    ] },
+  { id:'misenum', lon:14.20, lat:40.80, name:'Misenum & Baiae', lat_s:'Sinus Baianus', icons:['city'],
+    tags:[['Coastal villa']],
+    seal:'Agrippina writes her letters here; the tide writes back.',
+    body:[['Bay of Naples','Coastal towns hugging the Bay of Naples. Agrippina\'s villa overlooks the water from a terrace of black volcanic stone.']] },
+  { id:'nola', lon:14.53, lat:40.93, name:'Nola', lat_s:'Estate of Augustus', icons:['city'],
+    tags:[['Imperial estate']],
+    seal:'Where the first god-emperor died in a bed older than the legions.',
+    body:[['Historic estate','The ancestral estate of Augustus, still maintained, still haunted by purple light in the olive groves after dark.']] },
+  { id:'antioch', lon:36.20, lat:36.20, name:'Antioch', lat_s:'Fortified City, Syria', icons:['city','aquila','kerberos','wolf','flame'],
+    tags:[['XII Fulminata','crimson'],['Kerberos Keep','crimson'],['Auracium','emerald'],['Lupan Tower']],
+    seal:'The mountain breathes green. The legion tries not to.',
+    body:[
+      ['Gate of the East','A massive, heavily fortified city and the forward anchor of the Roman east. The XII Fulminata — Thundering Twelfth — keeps the wall.'],
+      ['The Pipeline','A glowing emerald Auracium pipeline runs from the deposits of Beroea directly into Antioch\'s academy-forges.'],
+      ['Mount Starius','Just outside the city — honeycombed with hidden cave networks.']
+    ] },
+  { id:'beroea', lon:37.16, lat:36.20, name:'Beroea', lat_s:'Auracium Spring', icons:['flame'],
+    tags:[['Auracium source','emerald']],
+    seal:'The stone sings. Drink from it only once.',
+    body:[['Raw deposit','A natural emerald Auracium spring. Its output is piped west to Antioch along a line visible from the heavens on a clear night.']] },
+  { id:'seleucia', lon:35.92, lat:36.12, name:'Seleucia Pieria', lat_s:'Port of Antioch', icons:['city'],
+    tags:[['Port']],
+    seal:'Every ship pays twice.',
+    body:[['Grimy port','The bustling coastal port serving Antioch.']] },
+  { id:'arbela', lon:44.02, lat:36.19, name:'Arbela', lat_s:'Besieged City', icons:['swords','aquila'],
+    tags:[['Siege','crimson'],['Galerius\'s stand','crimson']],
+    seal:'Hold the line. Hold the city. Hold, if nothing else, your breath.',
+    body:[
+      ['Brutal defensive stand','Smoking and half-ruined. Crossed swords on the cartograph mark Galerius\'s defiant stand against overwhelming Parthian assault.'],
+      ['Strategic value','The last Roman foothold deep in the east.']
+    ] },
+  { id:'ctesiphon', lon:44.58, lat:33.09, name:'Ctesiphon', lat_s:'Parthian Capital', icons:['crest','skull'],
+    tags:[['Parthian capital','violet'],['Unconquered']],
+    seal:'No Roman sandal has ever pressed these stones.',
+    body:[
+      ['The prize','Parthian seat of power, deep along the Tigris.'],
+      ['Ironbound presence','Principal garrison of the Ironbound Cavalry.']
+    ] },
+  { id:'armenia', lon:44.50, lat:40.18, name:'Armenia', lat_s:'Northern Route', icons:['aquila'],
+    tags:[['Staging ground','crimson']],
+    seal:'A kingdom traded like a coin between two emperors.',
+    body:[['Invasion corridor','Key northern route into Parthia. Roman staging grounds encamp here.']] },
+  { id:'media', lon:46.30, lat:37.40, name:'Media Atropatene', lat_s:'Contested march', icons:['aquila','crest'],
+    tags:[['Contested']],
+    seal:'The borders here are drawn in ash and redrawn by morning.',
+    body:[['Staging ground','Contested march between Armenia and Parthia proper.']] },
+  { id:'zagros', lon:47.80, lat:33.50, name:'Zagros Mountains', lat_s:'Montes Zagros', icons:['skull'],
+    tags:[['Treacherous']],
+    seal:'The mountain does not kill you. The people who live in it do.',
+    body:[['Ambush country','Jagged peaks dividing Roman east from Parthian heart.']] },
+  { id:'londinium', lon:-0.13, lat:51.51, name:'Londinium', lat_s:'Britannia — in flames', icons:['swords','skull'],
+    tags:[['Burning','crimson'],['Boudicca','crimson'],['Fae horde','crimson']],
+    seal:'The Thames ran black that week, and did not forget how.',
+    body:[
+      ['The Sack','Engulfed in flame and black smoke. Boudicca\'s uprising — reinforced by the Fae — has left nothing standing above waist-height.'],
+      ['Tamesis','The river still flows through the ruin, carrying ash to the sea.']
+    ] },
+  { id:'cantium', lon:0.80, lat:51.15, name:'Cantium Defile', lat_s:'Narrow gorge, Britannia', icons:['swords','aquila'],
+    tags:[['Decisive battle','crimson']],
+    seal:'One legion. One gorge. One dawn nobody survived well.',
+    body:[['Desperate stand','A narrow defile where Galerius and Suetonius bled the monstrous Briton-Fae horde for three days.']] },
+  { id:'dubrae', lon:1.30, lat:51.13, name:'Dubrae', lat_s:'Channel port', icons:['city'],
+    tags:[['Port']],
+    seal:'Last Roman stone before the water.',
+    body:[['Gateway','The port connecting Britannia to Gaul.']] },
+  { id:'teutoburg', lon:8.30, lat:52.10, name:'Teutoburg Forest', lat_s:'Silva Teutoburgiensis', icons:['skull'],
+    tags:[['Haunted']],
+    seal:'Varus\'s eagles were never returned. Something else wears them.',
+    body:[['Varian disaster','Shattered Roman eagles still lie beneath the moss.']] },
+  { id:'augustodonum', lon:4.30, lat:46.95, name:'Augustodonum', lat_s:'Gallic stronghold under siege', icons:['swords','aquila'],
+    tags:[['Siege','crimson']],
+    seal:'The walls are holding. The men inside them are not.',
+    body:[['Battered fort','Heavily fortified, but Germanic tribes have been at the gates for weeks.']] },
+  { id:'octodurus', lon:7.07, lat:46.10, name:'Octodurus', lat_s:'Alpine Pass Fortress', icons:['swords','aquila'],
+    tags:[['Siege','crimson']],
+    seal:'Hold the pass and you hold half of Gaul.',
+    body:[['Alpine chokehold','Fortress on the Germanic frontier, hammered raw.']] },
+  { id:'aventicum', lon:7.04, lat:46.88, name:'Aventicum', lat_s:'Desolate farmland, Germania Superior', icons:['skull'],
+    tags:[['Psychic battle site']],
+    seal:'The cows did not come back.',
+    body:[['Clandestine field','A ruined farmstead where a clandestine meeting became a psychic battle.']] },
+  { id:'carthage', lon:10.33, lat:36.85, name:'Ruins of Carthage', lat_s:'North Africa', icons:['skull','veil'],
+    tags:[['Ruined'],['Carthaginian overlay','violet']],
+    seal:'Salt the ground. Salt again. The ghost remembers its own salt.',
+    body:[
+      ['Salted ruin','Marked with crumbling stumps and broken walls.'],
+      ['The true threat','A faint ghostly overlay of a massive, technologically advanced empire covers the site — a Carthage that never fell, pressing through the Veil.']
+    ] },
+  { id:'dacia-veil', lon:25.00, lat:46.00, name:'Rifts of Dacia', lat_s:'Veil Anomalies', icons:['veil'],
+    tags:[['Veil weak point','violet']],
+    seal:'The parchment tears here.',
+    body:[['Subtle tears','Remote valleys in Dacia where reality is thin.']] },
+  { id:'alexandria', lon:29.92, lat:31.20, name:'Alexandria', lat_s:'Academy of Aegyptus', icons:['city','flame'],
+    tags:[['Auracium academy','emerald']],
+    seal:'The library that survived the fires has the books worth reading.',
+    body:[['Magical academy','Principal Auracium academy of the southern empire.']] },
+  { id:'byzantium', lon:28.98, lat:41.01, name:'Byzantium', lat_s:'Bosphoran Gate', icons:['city','aquila'],
+    tags:[['Strategic choke']],
+    seal:'Two seas. One strait.',
+    body:[['Eastern gate','Guards the passage between Mare Aegaeum and Pontus Euxinus.']] },
+  { id:'massilia', lon:5.37, lat:43.30, name:'Massilia', lat_s:'Old Greek port, Gallia', icons:['city'],
+    tags:[['Port']],
+    seal:'Older than the Republic.',
+    body:[['Greek heritage','Hellenic-founded port, now a thoroughly Roman wine-and-Auracium hub.']] },
+  { id:'corduba', lon:-4.78, lat:37.89, name:'Corduba', lat_s:'Baetica, Hispania', icons:['city'],
+    tags:[['Provincial capital']],
+    seal:'Olive, silver, and a quiet talent for poisoning.',
+    body:[['Baetican heart','Capital of Hispania Baetica, olive-rich and silver-loaded.']] }
+];
+
+const markerLayer = document.getElementById('layer-markers');
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+const iconMap = {
+  city:{sym:'#sym-city',size:22,layer:'city'},
+  aquila:{sym:'#sym-aquila',size:26,layer:'aquila'},
+  kerberos:{sym:'#sym-kerberos',size:28,layer:'kerberos'},
+  wolf:{sym:'#sym-wolf',size:18,layer:'wolf'},
+  swords:{sym:'#sym-swords',size:26,layer:'swords'},
+  crest:{sym:'#sym-crest',size:24,layer:'crest'},
+  skull:{sym:'#sym-skull',size:20,layer:'skull'},
+  flame:{sym:'#sym-flame',size:20,layer:'flame'},
+  veil:{sym:'#sym-veil',size:30,layer:'veil'}
+};
+
+function renderMarkers(){
+  markerLayer.innerHTML = '';
+  LOCATIONS.forEach(loc=>{
+    const [x,y] = P(loc.lon, loc.lat);
+    const g = document.createElementNS(SVG_NS,'g');
+    g.setAttribute('class','marker');
+    g.setAttribute('data-id', loc.id);
+    g.setAttribute('transform',`translate(${x},${y})`);
+    const glow = document.createElementNS(SVG_NS,'circle');
+    glow.setAttribute('class','mk-glow');
+    glow.setAttribute('r', 22);
+    glow.setAttribute('fill','rgba(232,192,106,.35)');
+    glow.setAttribute('filter','url(#greenGlow)');
+    g.appendChild(glow);
+    loc.icons.forEach((ic,i)=>{
+      const def = iconMap[ic]; if(!def) return;
+      const u = document.createElementNS(SVG_NS,'use');
+      u.setAttribute('href', def.sym);
+      u.setAttribute('width', def.size);
+      u.setAttribute('height', def.size);
+      let dx=0,dy=0;
+      if(i===0){ dx=-def.size/2; dy=-def.size/2; }
+      else {
+        const angles=[-Math.PI/3,-2*Math.PI/3,Math.PI/3,2*Math.PI/3];
+        const a=angles[(i-1)%angles.length]; const r=14;
+        dx=Math.cos(a)*r-def.size/2; dy=Math.sin(a)*r-def.size/2;
+      }
+      u.setAttribute('x',dx); u.setAttribute('y',dy);
+      u.setAttribute('data-iconlayer', def.layer);
+      g.appendChild(u);
+    });
+    const lbl = document.createElementNS(SVG_NS,'text');
+    lbl.setAttribute('class','lbl-city');
+    lbl.setAttribute('x',0); lbl.setAttribute('y',28);
+    lbl.setAttribute('text-anchor','middle');
+    lbl.textContent = loc.name;
+    const lblBg = lbl.cloneNode(true);
+    lblBg.setAttribute('stroke','#e8d3a2');
+    lblBg.setAttribute('stroke-width','3');
+    lblBg.setAttribute('fill','#e8d3a2');
+    lblBg.setAttribute('opacity','.85');
+    g.appendChild(lblBg); g.appendChild(lbl);
+    g.addEventListener('mouseenter', e=>showTip(e, loc));
+    g.addEventListener('mousemove', moveTip);
+    g.addEventListener('mouseleave', hideTip);
+    g.addEventListener('click', ()=>openDossier(loc.id));
+    markerLayer.appendChild(g);
+  });
+}
+renderMarkers();
+
+const tip=document.getElementById('tip');
+const tipT=document.getElementById('tip-t');
+const tipS=document.getElementById('tip-s');
+function showTip(e,loc){ tipT.textContent=loc.name; tipS.textContent=loc.lat_s; tip.classList.add('show'); moveTip(e); }
+function moveTip(e){ const s=document.getElementById('stage').getBoundingClientRect(); tip.style.left=(e.clientX-s.left)+'px'; tip.style.top=(e.clientY-s.top)+'px'; }
+function hideTip(){ tip.classList.remove('show'); }
+
+const dBody=document.getElementById('d-body');
+const dTitle=document.getElementById('d-title');
+const dLat=document.getElementById('d-lat');
+function openDossier(id){
+  const loc=LOCATIONS.find(l=>l.id===id); if(!loc) return;
+  dTitle.textContent=loc.name;
+  dLat.textContent='— '+loc.lat_s+' —';
+  let html='';
+  if(loc.tags){ html+='<div class="tags">'; loc.tags.forEach(t=>{ const c=t[1]?' '+t[1]:''; html+=`<span class="tag${c}">${t[0]}</span>`; }); html+='</div>'; }
+  if(loc.seal) html+=`<div class="seal">“${loc.seal}”</div>`;
+  loc.body.forEach(([h,p])=>{ html+=`<h4>◆ ${h}</h4><p>${p}</p>`; });
+  dBody.innerHTML=html;
+  document.querySelectorAll('.marker').forEach(m=>m.style.filter='');
+  const a=document.querySelector(`.marker[data-id="${id}"]`);
+  if(a) a.style.filter='drop-shadow(0 0 8px #e8c06a)';
+  try{ localStorage.setItem('imperialDawn.selected',id); }catch(e){}
+}
+document.querySelectorAll('[data-quick]').forEach(b=>b.addEventListener('click',()=>openDossier(b.dataset.quick)));
+try{ const last=localStorage.getItem('imperialDawn.selected'); if(last && LOCATIONS.find(l=>l.id===last)) openDossier(last); }catch(e){}
+
+const layerState={leylines:true,aquila:true,kerberos:true,wolf:true,swords:true,crest:true,veil:true,borders:true,city:true,skull:true,flame:true};
+function applyLayers(){
+  document.getElementById('layer-leylines').style.display=layerState.leylines?'':'none';
+  document.getElementById('layer-borders').style.display=layerState.borders?'':'none';
+  document.getElementById('layer-veil').style.display=layerState.veil?'':'none';
+  document.querySelectorAll('[data-iconlayer]').forEach(n=>{ const k=n.getAttribute('data-iconlayer'); n.style.display=layerState[k]===false?'none':''; });
+}
+document.querySelectorAll('#legend .row').forEach(r=>{
+  r.addEventListener('click',()=>{
+    const k=r.dataset.layer;
+    layerState[k]=!layerState[k];
+    r.classList.toggle('off',!layerState[k]);
+    r.querySelector('.tog').textContent=layerState[k]?'SHOW':'HIDE';
+    applyLayers();
+  });
+});
+
+const svg=document.getElementById('svgmap');
+let view={x:0,y:0,k:1};
+const VB={x:0,y:0,w:2000,h:1200};
+function setView(){ svg.setAttribute('viewBox',`${view.x} ${view.y} ${VB.w/view.k} ${VB.h/view.k}`); }
+setView();
+document.getElementById('map').addEventListener('wheel',e=>{
+  e.preventDefault();
+  const r=svg.getBoundingClientRect();
+  const mx=(e.clientX-r.left)/r.width, my=(e.clientY-r.top)/r.height;
+  const w=VB.w/view.k, h=VB.h/view.k;
+  const cx=view.x+mx*w, cy=view.y+my*h;
+  view.k=Math.max(0.9,Math.min(5,view.k*(e.deltaY<0?1.15:1/1.15)));
+  const w2=VB.w/view.k, h2=VB.h/view.k;
+  view.x=cx-mx*w2; view.y=cy-my*h2;
+  setView();
+},{passive:false});
+let drag=null;
+document.getElementById('map').addEventListener('mousedown',e=>{ if(e.target.closest('.marker'))return; drag={x:e.clientX,y:e.clientY,vx:view.x,vy:view.y}; });
+window.addEventListener('mousemove',e=>{
+  if(!drag)return;
+  const r=svg.getBoundingClientRect();
+  view.x=drag.vx-(e.clientX-drag.x)/r.width*(VB.w/view.k);
+  view.y=drag.vy-(e.clientY-drag.y)/r.height*(VB.h/view.k);
+  setView();
+});
+window.addEventListener('mouseup',()=>drag=null);
+document.getElementById('zin').onclick=()=>{ view.k=Math.min(5,view.k*1.25); setView(); };
+document.getElementById('zout').onclick=()=>{ view.k=Math.max(0.9,view.k/1.25); setView(); };
+document.getElementById('zrst').onclick=()=>{ view={x:0,y:0,k:1}; setView(); };
+
+window.addEventListener('message',e=>{
+  if(!e.data)return;
+  if(e.data.type==='__activate_edit_mode') document.getElementById('tweaks').classList.add('on');
+  if(e.data.type==='__deactivate_edit_mode') document.getElementById('tweaks').classList.remove('on');
+});
+window.parent.postMessage({type:'__edit_mode_available'},'*');
+function sendTweak(k,v){ window.parent.postMessage({type:'__edit_mode_set_keys',edits:{[k]:v}},'*'); }
+function applyTweaks(){
+  const t=TWEAKS.parchmentTone/100;
+  document.documentElement.style.setProperty('--parchment-1',`rgb(${232-30*t},${211-40*t},${162-40*t})`);
+  document.getElementById('layer-leylines').style.opacity=0.2+(TWEAKS.leylineGlow/100)*0.8;
+  document.getElementById('layer-veil').style.display=TWEAKS.veilShimmer?'':'none';
+  document.getElementById('layer-regions').style.display=TWEAKS.showRegions?'':'none';
+}
+applyTweaks();
+document.getElementById('tw-tone').addEventListener('input',e=>{ TWEAKS.parchmentTone=+e.target.value; applyTweaks(); sendTweak('parchmentTone',+e.target.value); });
+document.getElementById('tw-glow').addEventListener('input',e=>{ TWEAKS.leylineGlow=+e.target.value; applyTweaks(); sendTweak('leylineGlow',+e.target.value); });
+document.getElementById('tw-veil').addEventListener('change',e=>{ TWEAKS.veilShimmer=e.target.checked; applyTweaks(); sendTweak('veilShimmer',e.target.checked); });
+document.getElementById('tw-blood').addEventListener('change',e=>{ TWEAKS.bloodScorch=e.target.checked; applyTweaks(); sendTweak('bloodScorch',e.target.checked); });
+document.getElementById('tw-regions').addEventListener('change',e=>{ TWEAKS.showRegions=e.target.checked; applyTweaks(); sendTweak('showRegions',e.target.checked); });
+document.getElementById('tw-tone').value=TWEAKS.parchmentTone;
+document.getElementById('tw-glow').value=TWEAKS.leylineGlow;
+document.getElementById('tw-veil').checked=TWEAKS.veilShimmer;
+document.getElementById('tw-blood').checked=TWEAKS.bloodScorch;
+document.getElementById('tw-regions').checked=TWEAKS.showRegions;
+</script>
+</body>
+</html>
